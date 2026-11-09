@@ -141,6 +141,48 @@ const struct stm32_sdram_cfg os_bsp_sdram_cfg = {
 };
 #endif
 
+#if defined(MYNEWT_VAL_LVGL_STM32_LTDC) && MYNEWT_VAL(LVGL_STM32_LTDC)
+#include <stm32_ltdc/stm32_ltdc.h>
+
+static const uint32_t ltdc_pins[] = {
+    LTDC_CLK_PIN, LTDC_R0_PIN,    LTDC_R1_PIN,    LTDC_R2_PIN, LTDC_R3_PIN,
+    LTDC_R4_PIN,  LTDC_R5_PIN,    LTDC_R6_PIN,    LTDC_R7_PIN, LTDC_G0_PIN,
+    LTDC_G1_PIN,  LTDC_G2_PIN,    LTDC_G3_PIN,    LTDC_G4_PIN, LTDC_G5_PIN,
+    LTDC_G6_PIN,  LTDC_G7_PIN,    LTDC_B0_PIN,    LTDC_B1_PIN, LTDC_B2_PIN,
+    LTDC_B3_PIN,  LTDC_B4_PIN,    LTDC_B5_PIN,    LTDC_B6_PIN, LTDC_B7_PIN,
+    LTDC_DE_PIN,  LTDC_HSYNC_PIN, LTDC_VSYNC_PIN,
+};
+
+/* PLLSAI: 1 MHz * 192 / 5 / 4 = 9.6 MHz pixel clock */
+static const RCC_PeriphCLKInitTypeDef ltdc_clk_cfg = {
+    .PeriphClockSelection = RCC_PERIPHCLK_LTDC,
+    .PLLSAI.PLLSAIN = 192,
+    .PLLSAI.PLLSAIR = 5,
+    .PLLSAIDivR = RCC_PLLSAIDIVR_4,
+};
+
+/* RK043FN48H 480x272 */
+const struct stm32_ltdc_cfg os_bsp_ltdc_cfg = {
+    .width = 480,
+    .height = 272,
+    .hsync = 41,
+    .hbp = 13,
+    .hfp = 32,
+    .vsync = 10,
+    .vbp = 2,
+    .vfp = 2,
+    .hs_polarity = LTDC_HSPOLARITY_AL,
+    .vs_polarity = LTDC_VSPOLARITY_AL,
+    .de_polarity = LTDC_DEPOLARITY_AL,
+    .pc_polarity = LTDC_PCPOLARITY_IPC,
+    .clk_cfg = &ltdc_clk_cfg,
+    .disp_pin = MCU_GPIO_PORTI(12),
+    .bl_pin = LCD_BL_CTRL_PIN,
+    .pins = ltdc_pins,
+    .pin_cnt = ARRAY_SIZE(ltdc_pins),
+};
+#endif
+
 #define SZ (sizeof(stm32_flash_sectors) / sizeof(stm32_flash_sectors[0]))
 static_assert(MYNEWT_VAL(STM32_FLASH_NUM_AREAS) + 1 == SZ,
         "STM32_FLASH_NUM_AREAS does not match flash sectors");
