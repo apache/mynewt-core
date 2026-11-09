@@ -40,6 +40,9 @@ syscfg.defs:
     LVGL_ST7796S:
         description: Enable ST7796S display driver.
         value:
+    LVGL_STM32_LTDC:
+        description: Enable STM32 LTDC (RGB panel) display driver.
+        value:
     LVGL_XPT2046:
         description: Enable XPT2046 touchscreen driver.
         value:
