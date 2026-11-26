@@ -20,6 +20,7 @@
 #define __SYS_LOG_FULL_H__
 
 #include "os/mynewt.h"
+#include "os/link_tables.h"
 #include "cbmem/cbmem.h"
 #include "log_common/log_common.h"
 #if MYNEWT_VAL(LOG_STATS)
@@ -963,6 +964,100 @@ extern const struct log_handler log_cbmem_handler;
 #if MYNEWT_VAL(LOG_FCB) || MYNEWT_VAL(LOG_FCB2)
 extern const struct log_handler log_fcb_handler;
 #endif
+
+/**
+ * Log that is registered automatically by log_init().
+ *
+ * Entries are collected at link time in log_registrations table, use
+ * LOG_REGISTER() or LOG_REGISTER_CBMEM() to add one.
+ */
+struct log_reg_entry {
+    /** Log name */
+    const char *name;
+    /** Log to register */
+    struct log *log;
+    /** Log handler */
+    const struct log_handler *handler;
+    /** Argument passed to log handler */
+    void *arg;
+    /** Log level */
+    uint8_t level;
+    /**
+     * Optional function that prepares log storage and registers log
+     * by calling log_register_entry(). If NULL, log_register_entry()
+     * is called directly.
+     */
+    int (*init)(const struct log_reg_entry *entry);
+};
+
+LINK_TABLE(struct log_reg_entry, log_registrations)
+
+/**
+ * Registers log described by link table entry.
+ *
+ * @param entry - entry with log parameters
+ *
+ * @return 0 on success; nonzero on failure.
+ */
+int log_register_entry(const struct log_reg_entry *entry);
+
+/**
+ * Put log in log_registrations link table.
+ *
+ * @param entry - name of table element, must be unique
+ * @param log_ptr - pointer to struct log
+ * @param name - log name
+ * @param handler - log handler
+ * @param arg - argument for log handler
+ * @param level - log level
+ * @param init - optional init function, see struct log_reg_entry
+ */
+#define LOG_REGISTRATION_ENTRY(entry, log_ptr, name, handler, arg, level,    \
+                               init)                                         \
+    LINK_TABLE_ELEMENT(log_registrations, entry) = {                         \
+        (name), (log_ptr), (handler), (arg), (level), (init),                \
+    }
+
+/**
+ * Define log that is registered by log_init().
+ *
+ * i.e.
+ * LOG_REGISTER(app_log, "app", &log_console_handler, NULL, LOG_SYSLEVEL);
+ *
+ * @param var - name of struct log variable that is defined by this macro
+ * @param name - log name
+ * @param handler - log handler
+ * @param arg - argument for log handler
+ * @param level - log level
+ */
+#define LOG_REGISTER(var, name, handler, arg, level)                          \
+    struct log var;                                                           \
+    LOG_REGISTRATION_ENTRY(var##_reg_entry, &var, name, handler, arg, level,  \
+                           NULL)
+
+/**
+ * Define cbmem log that is registered by log_init().
+ *
+ * i.e.
+ * LOG_REGISTER_CBMEM(app_log, "app", 1024, LOG_SYSLEVEL);
+ *
+ * @param var - name of struct log variable that is defined by this macro
+ * @param name - log name
+ * @param size - size of cbmem buffer in bytes
+ * @param level - log level
+ */
+#define LOG_REGISTER_CBMEM(var, name, size, level)                            \
+    static uint8_t var##_cbmem_buf[size];                                     \
+    static struct cbmem var##_cbmem;                                          \
+    static int                                                                \
+    var##_cbmem_init(const struct log_reg_entry *entry)                       \
+    {                                                                         \
+        cbmem_init(&var##_cbmem, var##_cbmem_buf, sizeof(var##_cbmem_buf));   \
+        return log_register_entry(entry);                                     \
+    }                                                                         \
+    struct log var;                                                           \
+    LOG_REGISTRATION_ENTRY(var##_reg_entry, &var, name, &log_cbmem_handler,   \
+                           &var##_cbmem, level, var##_cbmem_init)
 
 #ifdef __cplusplus
 }

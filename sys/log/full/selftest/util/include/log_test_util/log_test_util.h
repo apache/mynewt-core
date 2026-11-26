@@ -74,6 +74,7 @@ TEST_CASE_DECL(log_test_case_append_cb);
 TEST_CASE_DECL(log_test_case_read_past_end);
 
 TEST_CASE_DECL(log_test_case_2logs);
+TEST_CASE_DECL(log_test_case_late_register);
 
 #ifdef __cplusplus
 }
