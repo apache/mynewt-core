@@ -60,6 +60,35 @@ struct simple_fcb_log {
 int simple_fcb_log_register(struct simple_fcb_log *simplelog, int flash_area_id,
                             const char *log_name, uint32_t fcb_magic);
 
+/**
+ * Define simple FCB or FCB2 log that is registered by log_init().
+ *
+ * Whole flash area is used by the log.
+ * i.e.
+ * LOG_REGISTER_FCB(app_log, "app", FLASH_AREA_APP_LOG, 0x31474F4C,
+ *                  LOG_SYSLEVEL);
+ * Log for log functions is accessible as &app_log.log.
+ *
+ * @param var - name of struct simple_fcb_log variable that is defined by
+ *              this macro
+ * @param name - log name
+ * @param flash_area_id - flash area used for log storage
+ * @param fcb_magic - FCB magic number
+ * @param level - log level (ignored for now)
+ */
+#define LOG_REGISTER_FCB(var, name, flash_area_id, fcb_magic, level)          \
+    struct simple_fcb_log var;                                                \
+    static int                                                                \
+    var##_fcb_init(const struct log_reg_entry *entry)                         \
+    {                                                                         \
+        int rc;                                                               \
+        rc = simple_fcb_log_register(&var, (flash_area_id), entry->name,      \
+                                     (fcb_magic));                            \
+        return rc;                                                            \
+    }                                                                         \
+    LOG_REGISTRATION_ENTRY(var##_reg_entry, &var.log, name, &log_fcb_handler, \
+                           &var.fcb_log, level, var##_fcb_init)
+
 #ifdef __cplusplus
 }
 #endif
