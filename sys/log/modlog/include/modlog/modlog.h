@@ -48,6 +48,7 @@
 #define H_MODLOG_
 
 #include "os/mynewt.h"
+#include "os/link_tables.h"
 #include "log/log.h"
 
 #ifdef __cplusplus
@@ -90,6 +91,49 @@ typedef int modlog_foreach_fn(const struct modlog_desc *desc, void *arg);
 
 /* Only enable modlog if logging is also enabled. */
 #if MYNEWT_VAL(LOG_FULL) || defined(__DOXYGEN__)
+
+/**
+ * @brief Modlog mapping registered automatically by modlog_init().
+ *
+ * Entries are collected at link time in modlog_static_mappings table, use
+ * MODLOG_REGISTER() to add one.
+ */
+struct modlog_static_mapping {
+    /** The log being mapped. */
+    struct log *log;
+
+    /** The numeric module ID being mapped. */
+    uint8_t module;
+
+    /** Log writes with a level less than this are discarded. */
+    uint8_t min_level;
+};
+
+LINK_TABLE(struct modlog_static_mapping, modlog_static_mappings)
+
+/**
+ * @brief Define modlog mapping that is registered by modlog_init().
+ *
+ * modlog_init() runs after log_init(), so logs defined with LOG_REGISTER()
+ * macros are already registered when mapping is created.
+ * Mapping handle is not available, use modlog_register() if mapping has to
+ * be deleted later.
+ *
+ * i.e.
+ * LOG_REGISTER_CBMEM(app_log, "app", 1024, LOG_SYSLEVEL);
+ * MODLOG_REGISTER(app_log_dflt, LOG_MODULE_DEFAULT, &app_log,
+ *                 LOG_LEVEL_DEBUG);
+ *
+ * @param entry                 Name of link table element, must be unique.
+ * @param module                The module to map to a log.
+ * @param log_ptr               The log to map.
+ * @param min_level             Writes to this mapping with a level less than
+ *                                  this value are discarded.
+ */
+#define MODLOG_REGISTER(entry, module, log_ptr, min_level)                    \
+    LINK_TABLE_ELEMENT(modlog_static_mappings, entry) = {                     \
+        (log_ptr), (module), (min_level),                                     \
+    }
 
 /**
  * @brief Retrieves the modlog mapping with the specified handle.
@@ -212,6 +256,10 @@ void modlog_hexdump(uint8_t module, uint8_t level,
                     const void *data_ptr, uint16_t len, uint16_t line_break);
 
 #else /* LOG_FULL */
+
+/* Without full log only declare unused symbol so statement is valid */
+#define MODLOG_REGISTER(entry, module, log_ptr, min_level)                    \
+    extern int entry##_modlog_unused
 
 static inline int
 modlog_get(uint8_t handle, struct modlog_desc *out_desc)
