@@ -53,7 +53,8 @@ static volatile int g_task1_loops;
 #define TASK2_STACK_SIZE    OS_STACK_ALIGN(32)
 static struct os_task task2;
 
-static struct log my_log;
+/* cbmem log, registered by log_init() */
+LOG_REGISTER_CBMEM(my_log, "log", MAX_CBMEM_BUF, LOG_SYSLEVEL);
 
 static volatile int g_task2_loops;
 
@@ -72,9 +73,6 @@ static STATS_SECT_DECL(gpio_stats) g_stats_gpio_toggle;
 STATS_NAME_START(gpio_stats)
 STATS_NAME(gpio_stats, toggles)
 STATS_NAME_END(gpio_stats)
-
-static uint8_t cbmem_buf[MAX_CBMEM_BUF];
-static struct cbmem cbmem;
 
 static void
 task1_handler(void *arg)
@@ -179,9 +177,6 @@ mynewt_main(int argc, char **argv)
     int rc;
 
     sysinit();
-
-    cbmem_init(&cbmem, cbmem_buf, MAX_CBMEM_BUF);
-    log_register("log", &my_log, &log_cbmem_handler, &cbmem, LOG_SYSLEVEL);
 
     rc = modlog_register(LOG_MODULE_DEFAULT, &my_log, LOG_LEVEL_DEBUG, NULL);
     assert(rc == 0);

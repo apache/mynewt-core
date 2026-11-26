@@ -136,6 +136,36 @@ values:
    call the ``log_register()`` function to specify a log handler for its
    specific purpose.
 
+Registering Logs at Link Time
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Instead of calling ``log_register()`` after ``sysinit()``, a package or an
+application can define a log with one of the macros below. Each macro
+defines the log variable and puts an entry in the ``log_registrations``
+link table. ``log_init()`` registers all logs from that table right after
+the console log, so they are ready before other packages start writing.
+
+.. code:: c
+
+    /* Log with any handler */
+    LOG_REGISTER(app_log, "app", &log_console_handler, NULL, LOG_SYSLEVEL);
+
+    /* Log in RAM circular buffer of 1024 bytes */
+    LOG_REGISTER_CBMEM(ram_log, "ram", 1024, LOG_SYSLEVEL);
+
+    /* FCB or FCB2 log that uses whole flash area (sys/log/simple_fcb_log) */
+    LOG_REGISTER_FCB(flash_log, "flash", FLASH_AREA_APP_LOG, 0x31474F4C,
+                     LOG_SYSLEVEL);
+
+``app_log`` and ``ram_log`` are ``struct log`` variables. ``flash_log`` is a
+``struct simple_fcb_log`` and its log is ``&flash_log.log``.
+
+With ``LOG_GLOBAL_IDX`` enabled, a storage log should be registered before
+any entry is persisted. Otherwise entries already written to other logs
+may have lower indices than older entries of the new log. Late
+registration still works, but ``log_register()`` writes a warning to all
+other registered logs.
+
 Configuring Logging for Packages that an Application Uses
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

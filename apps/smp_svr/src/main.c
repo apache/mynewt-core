@@ -47,8 +47,8 @@
 #define SMP_SVR_LOG(lvl, ...)                                                 \
     LOG_##lvl(&smp_svr_log, SMP_SVR_LOG_MODULE, __VA_ARGS__)
 
-/** Log data. */
-struct log smp_svr_log;
+/** Log data, registered by log_init(). */
+LOG_REGISTER(smp_svr_log, "smp_svr", &log_console_handler, NULL, LOG_SYSLEVEL);
 
 #ifndef ARCH_sim
 static int smp_svr_gap_event(struct ble_gap_event *event, void *arg);
@@ -288,9 +288,6 @@ mynewt_main(int argc, char **argv)
 
     /* Initialize OS */
     sysinit();
-
-    /* Initialize the smp_svr log. */
-    log_register("smp_svr", &smp_svr_log, &log_console_handler, NULL, LOG_SYSLEVEL);
 
 #ifndef ARCH_sim
     /* Initialize the NimBLE host configuration. */
