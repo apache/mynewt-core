@@ -51,6 +51,10 @@ log_register(const char *name, struct log *log, const struct log_handler *h,
     return 0;
 }
 
+/* Static log registration, only log variable is defined */
+#define LOG_REGISTER(var, name, handler, arg, level) struct log var
+#define LOG_REGISTER_CBMEM(var, name, size, level) struct log var
+
 static inline void
 log_set_append_cb(struct log *log, log_append_cb *cb)
 {

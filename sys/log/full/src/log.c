@@ -108,6 +108,35 @@ log_conf_set(int argc, char **argv, char *val)
 #endif
 #endif
 
+int
+log_register_entry(const struct log_reg_entry *entry)
+{
+    return log_register(entry->name, entry->log, entry->handler, entry->arg,
+                        entry->level);
+}
+
+/*
+ * Register logs from log_registrations link table.
+ *
+ * It is called from log_init() instead of separate sysinit function
+ * so logs are available as soon as possible, before other packages
+ * start writing.
+ */
+static void
+log_register_static_logs(void)
+{
+    int rc;
+
+    LINK_TABLE_FOREACH(e, log_registrations) {
+        if (e->init) {
+            rc = e->init(e);
+        } else {
+            rc = log_register_entry(e);
+        }
+        SYSINIT_PANIC_ASSERT(rc == 0);
+    }
+}
+
 void
 log_init(void)
 {
@@ -129,6 +158,8 @@ log_init(void)
 #if MYNEWT_VAL(LOG_CONSOLE)
     log_console_init();
 #endif
+
+    log_register_static_logs();
 
 #if MYNEWT_VAL(LOG_STORAGE_WATERMARK)
 #if MYNEWT_VAL(LOG_PERSIST_WATERMARK)

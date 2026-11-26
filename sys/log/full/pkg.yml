@@ -62,6 +62,9 @@ pkg.apis:
 pkg.req_apis.LOG_STATS:
     - stats
 
+pkg.link_tables:
+    - log_registrations
+
 pkg.init:
     log_init: 'MYNEWT_VAL(LOG_SYSINIT_STAGE_MAIN)'
 
