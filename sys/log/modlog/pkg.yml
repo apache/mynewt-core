@@ -31,5 +31,8 @@ pkg.deps:
 pkg.req_apis:
     - log
 
+pkg.link_tables:
+    - modlog_static_mappings
+
 pkg.init:
     modlog_init: 'MYNEWT_VAL(MODLOG_SYSINIT_STAGE)'

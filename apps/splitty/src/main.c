@@ -53,8 +53,9 @@ static volatile int g_task1_loops;
 #define TASK2_STACK_SIZE    OS_STACK_ALIGN(32)
 static struct os_task task2;
 
-/* cbmem log, registered by log_init() */
+/* cbmem log for default module, registered by log_init() and modlog_init() */
 LOG_REGISTER_CBMEM(my_log, "log", MAX_CBMEM_BUF, LOG_SYSLEVEL);
+MODLOG_REGISTER(my_log_dflt, LOG_MODULE_DEFAULT, &my_log, LOG_LEVEL_DEBUG);
 
 static volatile int g_task2_loops;
 
@@ -174,12 +175,7 @@ init_tasks(void)
 int
 mynewt_main(int argc, char **argv)
 {
-    int rc;
-
     sysinit();
-
-    rc = modlog_register(LOG_MODULE_DEFAULT, &my_log, LOG_LEVEL_DEBUG, NULL);
-    assert(rc == 0);
 
     stats_init(STATS_HDR(g_stats_gpio_toggle),
                STATS_SIZE_INIT_PARMS(g_stats_gpio_toggle, STATS_SIZE_32),
@@ -195,5 +191,5 @@ mynewt_main(int argc, char **argv)
         os_eventq_run(os_eventq_dflt_get());
     }
     /* Never exit */
-    return rc;
+    return 0;
 }
