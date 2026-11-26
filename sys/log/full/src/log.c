@@ -413,10 +413,10 @@ log_register(const char *name, struct log *log, const struct log_handler *lh,
              void *arg, uint8_t level)
 {
     struct log_entry_hdr hdr;
+    struct log *cur;
+    bool late_storage_log = false;
     int sr;
     int rc;
-
-    assert(!log_written);
 
     if (level > LOG_LEVEL_MAX) {
         level = LOG_LEVEL_MAX;
@@ -446,6 +446,15 @@ log_register(const char *name, struct log *log, const struct log_handler *lh,
      * monotonically increasing.
      */
     if (log->l_log->log_type == LOG_TYPE_STORAGE) {
+#if MYNEWT_VAL(LOG_GLOBAL_IDX)
+        /*
+         * With global index, entries already persisted in other logs may
+         * have lower index than old entries of this log. Index is still
+         * adjusted below but readers that synchronize by global index
+         * (log_mgmt) may miss entries, so report it.
+         */
+        late_storage_log = log_written != 0;
+#endif
         rc = log_read_last_hdr(log, &hdr);
         if (rc == 0) {
             OS_ENTER_CRITICAL(sr);
@@ -474,6 +483,15 @@ log_register(const char *name, struct log *log, const struct log_handler *lh,
         if (rc) {
             STAILQ_REMOVE(&g_log_list, log, log, l_next);
             return rc;
+        }
+    }
+
+    if (late_storage_log) {
+        STAILQ_FOREACH(cur, &g_log_list, l_next) {
+            if (cur != log) {
+                LOG_WARN(cur, LOG_MODULE_DEFAULT,
+                         "log %s registered after first write\n", name);
+            }
         }
     }
 
