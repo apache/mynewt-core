@@ -37,7 +37,16 @@
 #define LOG_FCB_FLAT_BUF_SIZE (LOG_FCB_EXT_HDR_SIZE > LOG_FCB_MAX_ALIGN * 2) ? \
     LOG_FCB_EXT_HDR_SIZE : LOG_FCB_MAX_ALIGN * 2
 
+/*
+ * Keeping last fl_entries entries on flush needs image scratch area, without
+ * it log with fl_entries set rotates like any other log.
+ */
+#ifdef FLASH_AREA_IMAGE_SCRATCH
+#define LOG_FCB_RTR_ERASE 1
 static int log_fcb_rtr_erase(struct log *log);
+#else
+#define LOG_FCB_RTR_ERASE 0
+#endif
 
 static int
 fcb_get_fa_hdr(struct fcb *fcb, struct log *log, struct fcb_entry *fcb_entry, struct log_entry_hdr *hdr)
@@ -246,6 +255,7 @@ log_fcb_start_append(struct log *log, int len, struct fcb_entry *loc)
             goto err;
         }
 
+#if LOG_FCB_RTR_ERASE
         if (fcb_log->fl_entries) {
             rc = log_fcb_rtr_erase(log);
             if (rc) {
@@ -253,6 +263,7 @@ log_fcb_start_append(struct log *log, int len, struct fcb_entry *loc)
             }
             continue;
         }
+#endif
 
         old_fa = fcb->f_oldest;
         (void)old_fa; /* to avoid #ifdefs everywhere... */
@@ -1062,6 +1073,7 @@ done:
 }
 #endif
 
+#if LOG_FCB_RTR_ERASE
 /**
  * Copies one log entry from source fcb to destination fcb
  *
@@ -1218,6 +1230,7 @@ log_fcb_rtr_erase(struct log *log)
 err:
     return (rc);
 }
+#endif
 
 const struct log_handler log_fcb_handler = {
     .log_type             = LOG_TYPE_STORAGE,
