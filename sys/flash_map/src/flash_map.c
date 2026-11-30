@@ -194,6 +194,8 @@ flash_area_to_sector_ranges(int id, int *cnt, struct flash_sector_range *ret)
             current->fsr_first_sector = (uint16_t)sector_in_ranges;
             current->fsr_range_start = offset;
             current->fsr_align = hal_flash_align(fa->fa_device_id);
+            offset += size;
+            sector_in_ranges++;
         }
     }
     *cnt = range_count;
