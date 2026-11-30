@@ -43,21 +43,8 @@ def _generate_markdown(results):
     for test_name in sorted(results.keys()):
         md.append(f"![]({BASE_URL}/{test_name}.svg)")
 
-    md.append("\n<details>")
-    md.append("<summary>Toggle for more information</summary>\n")
-
-    for test_name in sorted(results.keys()):
-        boards = results[test_name]
-        valid_boards = sorted([b for b, status in boards.items() if status in ("passing", "failing", "n/a")])
-
-        if valid_boards:
-            md.append(f"## {test_name}")
-            for board in valid_boards:
-                md.append(f"![]({BASE_URL}/{test_name}/{board}.svg)")
-            md.append("")
-
-    md.append("</details>")
-
+    md.append("")
+    md.append(f"For more information, see the [status page]({BASE_URL}/index.html).")
     return "\n".join(md)
 
 
