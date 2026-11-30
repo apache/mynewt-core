@@ -36,8 +36,25 @@ syscfg.defs:
         value:
 
     REBOOT_LOG_ENTRY_COUNT:
-        description: 'Minimum number of reboot log entries retained'
+        description: >
+            Minimum number of reboot log entries retained when log is full.
+            Used only when reboot log occupies single flash sector; entries
+            are then preserved by copying them through image scratch area.
+            If scratch area is missing or too small whole log is erased.
+            With two or more sectors oldest sector is erased instead and
+            scratch area is not used.
         value: 10
+
+    REBOOT_LOG_MAX_SECTORS:
+        description: >
+            Maximum number of flash sectors used by reboot log (LOG_FCB).
+            If REBOOT_LOG_FLASH_AREA consists of more sectors, remaining
+            sectors are not used and warning is printed at startup.
+            When log is full oldest sector is erased, so more sectors
+            means less entries lost at once.
+            Not used with LOG_FCB2, there reboot log uses all sectors of
+            first (normally the only) sector range of REBOOT_LOG_FLASH_AREA.
+        value: 4
 
     REBOOT_LOG_BUF_SIZE:
         description: >

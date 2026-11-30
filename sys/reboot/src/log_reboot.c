@@ -51,10 +51,10 @@ struct conf_handler reboot_conf_handler = {
 static struct fcb_log reboot_log_fcb;
 static struct log reboot_log;
 #if MYNEWT_VAL(LOG_FCB)
-static struct flash_area reboot_sector;
+static struct flash_area reboot_sectors[MYNEWT_VAL(REBOOT_LOG_MAX_SECTORS)];
 #endif
 #if MYNEWT_VAL(LOG_FCB2)
-static struct flash_sector_range reboot_sector;
+static struct flash_sector_range reboot_range;
 #endif
 #endif
 
@@ -77,6 +77,61 @@ log_reboot_init_console(void)
 #endif
 
 #if MYNEWT_VAL(REBOOT_LOG_FCB)
+/*
+ * Decides how log keeps old entries when it is full.
+ *
+ * With two or more FCB sectors the oldest sector is simply erased
+ * (rotation), the remaining sectors still hold the most recent entries,
+ * no scratch area is needed.
+ * With single FCB sector the only way to retain REBOOT_LOG_ENTRY_COUNT
+ * entries is to copy them through image scratch area. If scratch area is
+ * not usable log_fcb falls back to erasing whole log.
+ */
+static void
+log_reboot_set_retention(int fcb_sector_cnt)
+{
+    if (fcb_sector_cnt > 1) {
+        reboot_log_fcb.fl_entries = 0;
+    } else {
+        reboot_log_fcb.fl_entries = MYNEWT_VAL(REBOOT_LOG_ENTRY_COUNT);
+    }
+}
+
+#if MYNEWT_VAL(LOG_FCB)
+/*
+ * Fills reboot_sectors with sectors of flash area.
+ * If flash area has more sectors than REBOOT_LOG_MAX_SECTORS,
+ * remaining sectors are not used.
+ *
+ * @return number of FCB sectors, negative error code on failure.
+ */
+static int
+log_reboot_fcb_sectors(int area_id)
+{
+    struct flash_area sector;
+    int sector_cnt = 0;
+    int sec_id = -1;
+
+    while (flash_area_getnext_sector(area_id, &sec_id, &sector) == 0) {
+        if (sector_cnt < MYNEWT_VAL(REBOOT_LOG_MAX_SECTORS)) {
+            reboot_sectors[sector_cnt] = sector;
+        }
+        sector_cnt++;
+    }
+    if (sector_cnt == 0) {
+        return SYS_ENOENT;
+    }
+    if (sector_cnt > MYNEWT_VAL(REBOOT_LOG_MAX_SECTORS)) {
+        MODLOG_DFLT(WARN, "reboot_log: using %d of %d sectors, "
+                    "increase REBOOT_LOG_MAX_SECTORS\n",
+                    MYNEWT_VAL(REBOOT_LOG_MAX_SECTORS), sector_cnt);
+        sector_cnt = MYNEWT_VAL(REBOOT_LOG_MAX_SECTORS);
+    }
+
+    return sector_cnt;
+}
+#endif
+
 static int
 log_reboot_init_fcb(void)
 {
@@ -85,21 +140,29 @@ log_reboot_init_fcb(void)
     struct fcb *fcbp;
 #elif MYNEWT_VAL(LOG_FCB2)
     struct fcb2 *fcbp;
+    int range_cnt;
 #endif
+    int sector_cnt;
     int rc;
+    const int area_id = MYNEWT_VAL(REBOOT_LOG_FLASH_AREA);
 
-    if (flash_area_open(MYNEWT_VAL(REBOOT_LOG_FLASH_AREA), &ptr)) {
+    if (flash_area_open(area_id, &ptr)) {
         return SYS_EUNKNOWN;
     }
 
-    reboot_log_fcb.fl_entries = MYNEWT_VAL(REBOOT_LOG_ENTRY_COUNT);
     fcbp = &reboot_log_fcb.fl_fcb;
 #if MYNEWT_VAL(LOG_FCB)
-    reboot_sector = *ptr;
+    sector_cnt = log_reboot_fcb_sectors(area_id);
+    if (sector_cnt <= 0) {
+        return sector_cnt ? sector_cnt : SYS_ENOENT;
+    }
+    log_reboot_set_retention(sector_cnt);
+
     fcbp->f_magic = 0x7EADBADF;
     fcbp->f_version = g_log_info.li_version;
-    fcbp->f_sector_cnt = 1;
-    fcbp->f_sectors = &reboot_sector;
+    fcbp->f_sector_cnt = sector_cnt;
+    fcbp->f_scratch_cnt = 0;
+    fcbp->f_sectors = reboot_sectors;
 
     rc = fcb_init(fcbp);
     if (rc) {
@@ -111,15 +174,27 @@ log_reboot_init_fcb(void)
     }
 #endif
 #if MYNEWT_VAL(LOG_FCB2)
+    /*
+     * Reboot log area is assumed to consist of sectors of equal size
+     * (single range). If it does not, only first range is used.
+     */
+    range_cnt = 1;
+    rc = flash_area_to_sector_ranges(area_id, &range_cnt, &reboot_range);
+    if (rc) {
+        return rc;
+    }
+    if (range_cnt <= 0) {
+        return SYS_ENOENT;
+    }
+    sector_cnt = reboot_range.fsr_sector_count;
+    log_reboot_set_retention(sector_cnt);
+
     fcbp->f_magic = 0x8EADBAE0;
     fcbp->f_version = g_log_info.li_version;
-    fcbp->f_sector_cnt = 1;
+    fcbp->f_sector_cnt = sector_cnt;
+    fcbp->f_scratch_cnt = 0;
     fcbp->f_range_cnt = 1;
-    fcbp->f_ranges = &reboot_sector;
-    reboot_sector.fsr_flash_area = *ptr;
-    reboot_sector.fsr_sector_count = 1;
-    reboot_sector.fsr_sector_size = ptr->fa_size;
-    reboot_sector.fsr_align = flash_area_align(ptr);
+    fcbp->f_ranges = &reboot_range;
 
     rc = fcb2_init(fcbp);
     if (rc) {
