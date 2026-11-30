@@ -41,17 +41,39 @@ cdc_schedule_tx_flush(void)
     os_eventq_put(os_eventq_dflt_get(), &tx_flush_event);
 }
 
+/* Longest wait for space in TX FIFO before characters are dropped */
+#define CDC_WRITE_TIMEOUT_MS 100
+
+/* Set when host did not take data in time, cleared on next sent data */
+static bool tx_stalled;
+
 static void
 cdc_write(int c)
 {
-    uint32_t written;
+    os_time_t time_limit = 0;
 
-    written = tud_cdc_n_write_char(console_cdc_itf.cdc_num, c);
+    while (tud_cdc_n_write_char(console_cdc_itf.cdc_num, c) == 0) {
+        /* FIFO full, start transfer if not started yet */
+        tud_cdc_n_write_flush(console_cdc_itf.cdc_num);
+        /*
+         * Wait for space only in task context, character is dropped
+         * when called from interrupt or critical section or when host
+         * does not read.
+         */
+        if (!connected || tx_stalled || !os_started() || os_arch_in_isr() ||
+            os_arch_in_critical()) {
+            return;
+        }
+        if (time_limit == 0) {
+            time_limit = os_time_get() + os_time_ms_to_ticks32(CDC_WRITE_TIMEOUT_MS);
+        } else if (OS_TIME_TICK_GT(os_time_get(), time_limit)) {
+            tx_stalled = true;
+            return;
+        }
+        os_time_delay(1);
+    }
     if (tud_cdc_n_write_available(console_cdc_itf.cdc_num) == 0) {
         tud_cdc_n_write_flush(console_cdc_itf.cdc_num);
-        if (written == 0) {
-            tud_cdc_n_write_char(console_cdc_itf.cdc_num, c);
-        }
     }
 }
 
@@ -84,6 +106,12 @@ tx_flush_ev_cb(struct os_event *ev)
     if (connected) {
         tud_cdc_n_write_flush(console_cdc_itf.cdc_num);
     }
+}
+
+static void
+cdc_console_tx_complete_cb(cdc_itf_t *itf)
+{
+    tx_stalled = false;
 }
 
 static void
@@ -123,6 +151,7 @@ cdc_console_line_state_cb(cdc_itf_t *itf, bool dtr, bool rts)
 
     if (dtr != connected) {
         connected = dtr;
+        tx_stalled = false;
         cdc_schedule_tx_flush();
     }
 }
@@ -170,6 +199,6 @@ static const struct cdc_callbacks console_cdc_callback = {
     .cdc_line_state_cb = cdc_console_line_state_cb,
     .cdc_rx_wanted_cb = cdc_console_rx_wanted_cb,
     .cdc_send_break_cb = NULL,
-    .cdc_tx_complete_cb = NULL,
+    .cdc_tx_complete_cb = cdc_console_tx_complete_cb,
 };
 
