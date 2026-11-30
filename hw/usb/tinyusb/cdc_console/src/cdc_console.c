@@ -77,18 +77,12 @@ console_rx_restart(void)
 static void
 tx_flush_ev_cb(struct os_event *ev)
 {
-#if MYNEWT_VAL(USBD_CDC_TX_BUFSIZE)
-    if (connected && tud_cdc_n_write_available(console_cdc_itf.cdc_num) < CFG_TUD_CDC_TX_BUFSIZE) {
-#else
-    if (connected && tud_cdc_n_write_available(console_cdc_itf.cdc_num) < USBD_CDC_DATA_EP_SIZE) {
-#endif
-        if (tud_cdc_n_write_flush(console_cdc_itf.cdc_num) == 0) {
-            /*
-             * Previous data not sent yet.
-             * There is no data sent notification in tinyusb/cdc, retry flush later.
-             */
-            cdc_schedule_tx_flush();
-        }
+    /*
+     * Start transfer of whatever is in TX FIFO. If previous transfer is
+     * still in progress, TinyUSB sends remaining data when it completes.
+     */
+    if (connected) {
+        tud_cdc_n_write_flush(console_cdc_itf.cdc_num);
     }
 }
 
