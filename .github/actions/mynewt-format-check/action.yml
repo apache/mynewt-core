@@ -67,11 +67,29 @@ runs:
       shell: bash
       env:
         PR_NUMBER: ${{ github.event.pull_request.number }}
+        IGNORE_FILE: ${{ inputs.ignore-file }}
       run: |
-        mkdir -p "$RUNNER_TEMP/mynewt-format-results"
-        echo "$PR_NUMBER" > "$RUNNER_TEMP/mynewt-format-results/pr-number"
+        RESULTS="$RUNNER_TEMP/mynewt-format-results"
+        mkdir -p "$RESULTS"
+        echo "$PR_NUMBER" > "$RESULTS/pr-number"
         $MYNEWT_FORMAT --git-diff "origin/$GITHUB_BASE_REF" --changed-lines \
-          --format json > "$RUNNER_TEMP/mynewt-format-results/problems.jsonl" || true
+          --format json > "$RESULTS/problems.jsonl" || true
+        # PR files matched by ignore file, so that comments posted on them
+        # before they were ignored (e.g. by this PR) are removed
+        touch "$RESULTS/ignored-files"
+        if [ -f "$IGNORE_FILE" ]; then
+          git diff --name-only "origin/$GITHUB_BASE_REF...HEAD" | python3 -c '
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, sys.argv[1])
+        from mynewt_style.files import is_ignored, load_ignore_patterns
+        patterns = load_ignore_patterns(Path(sys.argv[2]))
+        for path in sys.stdin.read().splitlines():
+            if path and is_ignored(path, patterns):
+                print(path)
+        ' "$GITHUB_ACTION_PATH/../../../tools" "$IGNORE_FILE" \
+            > "$RESULTS/ignored-files" || true
+        fi
 
     - name: Upload results for PR comments
       uses: actions/upload-artifact@v7
