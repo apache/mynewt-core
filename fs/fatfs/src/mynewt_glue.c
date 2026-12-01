@@ -216,7 +216,7 @@ fatfs_open(const char *path, uint8_t access_flags, struct fs_file **out_fs_file)
 
 out:
     if (rc != FS_EOK) {
-        FATFS_LOG_ERROR("File %s open failed %d", path, rc);
+        FATFS_LOG_DEBUG("File %s open failed %d", path, rc);
 
         if (file) free(file);
     } else {
