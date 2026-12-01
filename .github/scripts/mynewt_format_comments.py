@@ -28,9 +28,14 @@ Results directory (uploaded by mynewt-format-check action) is untrusted
 input, as it comes from a pull request run:
 - pr-number - number of pull request that was checked
 - problems.jsonl - mynewt-format --format json output
+- ignored-files - files of pull request matched by ignore file
 
 Results are used only if pull request head is still HEAD_SHA (head of
 the checked run), otherwise they are stale or forged.
+
+Comments posted by earlier runs on files that are ignored now (e.g. added
+to ignore file by the same pull request) are deleted, as these files are
+not checked anymore.
 
 If there are more than MAX_COMMENTS new problems, no review comments are
 posted. Instead, single pull request comment (updated on following runs)
@@ -90,6 +95,13 @@ def read_problems(path):
     return problems
 
 
+def read_ignored(path):
+    if not os.path.exists(path):
+        return set()
+    with open(path, encoding="utf-8", errors="replace") as f:
+        return {line.strip() for line in f if line.strip()}
+
+
 def commentable_lines(files):
     """Returns dict of path to lines GitHub accepts comments on: new side
     of each diff hunk"""
@@ -108,15 +120,36 @@ def commentable_lines(files):
     return commentable
 
 
-def posted_comments(comments):
-    """Returns path:line:rule of comments posted by earlier runs, so new
-    push does not repeat them"""
-    posted = set()
+def own_comments(comments):
+    """Returns (comment, rule) of comments posted by earlier runs"""
+    own = []
     for c in comments:
         m = POSTED_RE.search(c.get("body") or "")
         if m and (c.get("user") or {}).get("type") == "Bot":
-            posted.add(f"{c['path']}:{c['line']}:{m.group(1)}")
-    return posted
+            own.append((c, m.group(1)))
+    return own
+
+
+def delete_ignored(own, ignored):
+    """Deletes comments on ignored files, returns the rest"""
+    kept = []
+    for c, rule in own:
+        if c.get("path") not in ignored:
+            kept.append((c, rule))
+            continue
+        try:
+            gh("api", "--method", "DELETE",
+               f"repos/{REPO}/pulls/comments/{c['id']}")
+        except subprocess.CalledProcessError as e:
+            sys.exit(f"Failed to delete comment: {e.stderr.strip()}")
+        print(f"Deleted comment on ignored {c['path']}")
+    return kept
+
+
+def posted_comments(own):
+    """Returns path:line:rule of comments posted by earlier runs, so new
+    push does not repeat them"""
+    return {f"{c['path']}:{c['line']}:{rule}" for c, rule in own}
 
 
 def comment_body(group):
@@ -235,13 +268,17 @@ def main():
         print(f"PR #{pr} head moved on, nothing to do")
         return
 
+    own = own_comments(gh_list(f"repos/{REPO}/pulls/{pr}/comments"))
+    own = delete_ignored(own, read_ignored(os.path.join(results,
+                                                        "ignored-files")))
+
     problems = read_problems(os.path.join(results, "problems.jsonl"))
     if not problems:
         print("No mynewt-format problems")
         return
 
     commentable = commentable_lines(gh_list(f"repos/{REPO}/pulls/{pr}/files"))
-    posted = posted_comments(gh_list(f"repos/{REPO}/pulls/{pr}/comments"))
+    posted = posted_comments(own)
     groups = new_problems(problems, commentable, posted)
     if not groups:
         print("All problems were already commented on")
