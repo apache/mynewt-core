@@ -255,7 +255,7 @@ intarg(int lng, int sign, va_list *va)
     return val;
 }
 
-size_t tfp_format(FILE *putp, const char *fmt, va_list va)
+static size_t tfp_format(FILE *putp, const char *fmt, va_list va)
 {
     size_t written = 0;
     struct param p;
