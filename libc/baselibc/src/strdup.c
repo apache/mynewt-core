@@ -7,11 +7,12 @@
 
 char *strdup(const char *s)
 {
-	int l = strlen(s) + 1;
-	char *d = malloc(l);
+    int l = strlen(s) + 1;
+    char *d = malloc(l);
 
-	if (d)
-		memcpy(d, s, l);
+    if (d) {
+        memcpy(d, s, l);
+    }
 
-	return d;
+    return d;
 }

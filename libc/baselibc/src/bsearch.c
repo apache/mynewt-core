@@ -5,22 +5,28 @@
 #include <stdlib.h>
 
 void *bsearch(const void *key, const void *base, size_t nmemb,
-	      size_t size, int (*cmp) (const void *, const void *))
+              size_t size, int (*cmp) (const void *, const void *))
 {
-	while (nmemb) {
-		size_t mididx = nmemb / 2;
-		const void *midobj = base + mididx * size;
-		int diff = cmp(key, midobj);
+    size_t mididx;
+    const void *midobj;
+    int diff;
 
-		if (diff == 0)
-			return (void *)midobj;
+    while (nmemb) {
+        mididx = nmemb / 2;
+        midobj = base + mididx * size;
+        diff = cmp(key, midobj);
 
-		if (diff > 0) {
-			base = midobj + size;
-			nmemb -= mididx + 1;
-		} else
-			nmemb = mididx;
-	}
+        if (diff == 0) {
+            return (void *)midobj;
+        }
 
-	return NULL;
+        if (diff > 0) {
+            base = midobj + size;
+            nmemb -= mididx + 1;
+        } else {
+            nmemb = mididx;
+        }
+    }
+
+    return NULL;
 }

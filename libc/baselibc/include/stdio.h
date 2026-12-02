@@ -34,11 +34,11 @@ struct File
 };
 
 #ifndef EOF
-# define EOF (-1)
+#define EOF (-1)
 #endif
 
 #ifndef BUFSIZ
-# define BUFSIZ 1
+#define BUFSIZ 1
 #endif
 
 /* Standard file descriptors - implement these globals yourself. */
@@ -49,43 +49,49 @@ extern FILE* const stderr;
 /* Wrappers around stream write and read */
 __extern_inline size_t fread(void *buf, size_t size, size_t nmemb, FILE *stream)
 {
-    if (stream->vmt->read == NULL) return 0;
-    return stream->vmt->read(stream, (char*)buf, size*nmemb) / size;
+    if (stream->vmt->read == NULL) {
+        return 0;
+    }
+    return stream->vmt->read(stream, (char *)buf, size * nmemb) / size;
 }
 
 __extern_inline size_t fwrite(const void *buf, size_t size, size_t nmemb, FILE *stream)
 {
-    if (stream->vmt->write == NULL) return 0;
-    return stream->vmt->write(stream, (char*)buf, size*nmemb) / size;
+    if (stream->vmt->write == NULL) {
+        return 0;
+    }
+    return stream->vmt->write(stream, (char *)buf, size * nmemb) / size;
 }
 
 __extern_inline int fputs(const char *s, FILE *f)
 {
-	return fwrite(s, 1, strlen(s), f);
+    return fwrite(s, 1, strlen(s), f);
 }
 
 __extern_inline int puts(const char *s)
 {
-	return fwrite(s, 1, strlen(s), stdout) + fwrite("\n", 1, 1, stdout);
+    return fwrite(s, 1, strlen(s), stdout) + fwrite("\n", 1, 1, stdout);
 }
 
 __extern_inline int fputc(int c, FILE *f)
 {
-	unsigned char ch = c;
-	return fwrite(&ch, 1, 1, f) == 1 ? ch : EOF;
+    unsigned char ch = c;
+
+    return fwrite(&ch, 1, 1, f) == 1 ? ch : EOF;
 }
 
 __extern char *fgets(char *, int, FILE *);
 __extern_inline int fgetc(FILE *f)
 {
-	unsigned char ch;
-	return fread(&ch, 1, 1, f) == 1 ? ch : EOF;
+    unsigned char ch;
+
+    return fread(&ch, 1, 1, f) == 1 ? ch : EOF;
 }
 
 __extern int errno;
 __extern_inline char *strerror(int errnum)
 {
-	return (char*)"error_str";
+    return (char *)"error_str";
 }
 
 __extern_inline int putchar(int c)
@@ -93,9 +99,9 @@ __extern_inline int putchar(int c)
     return fputc(c, stdout);
 }
 
-#define putc(c,f)  fputc((c),(f))
-#define getc(f) fgetc(f)
-#define getchar() fgetc(stdin)
+#define putc(c, f) fputc((c), (f))
+#define getc(f)    fgetc(f)
+#define getchar()  fgetc(stdin)
 
 __extern int fflush(FILE *stream);
 
@@ -123,11 +129,10 @@ struct MemFile
     size_t size;
 };
 
-FILE *fmemopen_w(struct MemFile* storage, char *buffer, size_t size);
-
+FILE *fmemopen_w(struct MemFile *storage, char *buffer, size_t size);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif				/* _STDIO_H */
+#endif /* _STDIO_H */

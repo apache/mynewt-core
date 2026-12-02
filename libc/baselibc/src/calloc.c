@@ -8,15 +8,16 @@
 
 void *calloc(size_t nmemb, size_t size)
 {
-	void *ptr;
+    void *ptr;
 
-	if (nmemb && size > SIZE_MAX / nmemb) {
-		return NULL;
-	}
-	size *= nmemb;
-	ptr = malloc(size);
-	if (ptr)
-		memset(ptr, 0, size);
+    if (nmemb && size > SIZE_MAX / nmemb) {
+        return NULL;
+    }
+    size *= nmemb;
+    ptr = malloc(size);
+    if (ptr) {
+        memset(ptr, 0, size);
+    }
 
-	return ptr;
+    return ptr;
 }

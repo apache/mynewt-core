@@ -2,5 +2,5 @@
 
 void bzero(void *dst, size_t n)
 {
-	memset(dst, 0, n);
+    memset(dst, 0, n);
 }

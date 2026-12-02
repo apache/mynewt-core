@@ -21,4 +21,4 @@ extern "C" {
 }
 #endif
 
-#endif				/* _KLIBC_EXTERN_H */
+#endif /* _KLIBC_EXTERN_H */

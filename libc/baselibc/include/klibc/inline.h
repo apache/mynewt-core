@@ -17,4 +17,4 @@ extern "C" {
 }
 #endif
 
-#endif				/* _KLIBC_INLINE_H */
+#endif /* _KLIBC_INLINE_H */

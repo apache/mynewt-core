@@ -8,5 +8,5 @@
 
 int vsprintf(char *buffer, const char *format, va_list ap)
 {
-	return vsnprintf(buffer, INT_MAX/2, format, ap);
+    return vsnprintf(buffer, INT_MAX / 2, format, ap);
 }
