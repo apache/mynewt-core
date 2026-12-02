@@ -17,6 +17,11 @@
  * under the License.
  */
 
+/* strsep() is a BSD extension */
+#ifndef _DEFAULT_SOURCE
+#define _DEFAULT_SOURCE
+#endif
+
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
