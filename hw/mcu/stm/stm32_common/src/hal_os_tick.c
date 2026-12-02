@@ -18,6 +18,7 @@
  */
 
 #include <assert.h>
+#include <string.h>
 #include <os/mynewt.h>
 #include <stm32_common/mcu.h>
 #include <hal/hal_os_tick.h>
@@ -331,7 +332,7 @@ os_tick_init(uint32_t os_ticks_per_sec, int prio)
         HAL_RTC_GetTime(&rtc, &rtc_time, RTC_FORMAT_BIN);
         HAL_RTC_GetDate(&rtc, &date, RTC_FORMAT_BIN);
     } else {
-        bzero(&rtc_time, sizeof(rtc_time));
+        memset(&rtc_time, 0, sizeof(rtc_time));
         __HAL_RCC_RTC_ENABLE();
     }
 
