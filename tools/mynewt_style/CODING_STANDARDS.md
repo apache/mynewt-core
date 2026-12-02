@@ -226,12 +226,21 @@ int ble_foo_count(const struct ble_foo *foo)
 * Use C comments `/* ... */`, never `//`. [`no-cpp-comments`]
 * Inside functions, a comment goes on its own line above the code it
   describes, not at the end of the line. Comments after struct members, enum
-  values and `#define`s are fine. [`comment-placement`]
+  values and `#define`s are fine, also in a struct or enum defined inside a
+  function, and on the line closing it (`} state; /* ... */`).
+  [`comment-placement`]
+* Comments after struct members and enum values on consecutive lines are
+  aligned in one column. [`member-comment-alignment`]
 
 ```c
 /* Good */                              /* Bad */
 /* Reset the retry counter. */          retries = 0; /* reset counter */
 retries = 0;
+
+enum ble_foo_state {                    enum ble_foo_state {
+    BLE_FOO_IDLE,   /* not started */       BLE_FOO_IDLE, /* not started */
+    BLE_FOO_ACTIVE, /* running */           BLE_FOO_ACTIVE,   /* running */
+};                                      };
 ```
 
 ## Preprocessor and macros
@@ -363,6 +372,7 @@ x = some_long_call();    /* mynewt-format: ignore line-length */
 [`macro-continuation`]: #preprocessor-and-macros
 [`macro-multi-statement`]: #preprocessor-and-macros
 [`max-blank-lines`]: #whitespace
+[`member-comment-alignment`]: #comments
 [`no-cpp-comments`]: #comments
 [`no-if-0`]: #preprocessor-and-macros
 [`no-struct-typedef`]: #declarations-and-types
