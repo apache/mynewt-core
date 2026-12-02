@@ -25,3 +25,9 @@ syscfg.defs:
             - baselibc
             # nano is provided by gcc
             - nano
+
+    LIBC_THREAD_SAFE_HEAP_ALLOCATION:
+        description: >
+            Set to 1 if project requires malloc/calloc/realloc/free to be
+            thread safe. Works for both baselibc and nano.
+        value: 0

@@ -215,7 +215,18 @@ strtof(const char *str, char **strend)
     return f;
 }
 
-#if MYNEWT_VAL(BASELIBC_THREAD_SAFE_HEAP_ALLOCATION)
+/*
+ * LIBC_THREAD_SAFE_HEAP_ALLOCATION is defined by libc package, it is not
+ * present when baselibc is used directly (e.g. in unit tests).
+ */
+#if MYNEWT_VAL(BASELIBC_THREAD_SAFE_HEAP_ALLOCATION) || \
+    MYNEWT_VAL(LIBC_THREAD_SAFE_HEAP_ALLOCATION)
+#define BASELIBC_HEAP_LOCK 1
+#else
+#define BASELIBC_HEAP_LOCK 0
+#endif
+
+#if BASELIBC_HEAP_LOCK
 
 static struct os_mutex heap_mutex;
 
@@ -231,12 +242,14 @@ heap_unlock(void)
     os_mutex_release(&heap_mutex);
 }
 
+#endif
+
 void
 baselibc_init(void)
 {
+#if BASELIBC_HEAP_LOCK
     /* Setup mutex to be used for malloc/calloc/free */
     os_mutex_init(&heap_mutex);
     set_malloc_locking(heap_lock, heap_unlock);
-}
-
 #endif
+}

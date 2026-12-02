@@ -35,6 +35,7 @@ syscfg.defs:
     BASELIBC_THREAD_SAFE_HEAP_ALLOCATION:
         description: >
             Set to 1 if project requires malloc/calloc/free to be thread safe.
+            LIBC_THREAD_SAFE_HEAP_ALLOCATION enables it as well.
         value: 0
 
     BASELIBC_DEBUG_MALLOC:
