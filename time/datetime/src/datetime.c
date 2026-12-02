@@ -233,9 +233,10 @@ datetime_parse(const char *input, struct os_timeval *tv, struct os_timezone *tz)
     const char *ep;
     struct clocktime ct;
 
-    bzero(&ct, sizeof(struct clocktime));
-    bzero(tv, sizeof(struct os_timeval));
-    bzero(tz, sizeof(struct os_timezone));      /* default to UTC time */
+    memset(&ct, 0, sizeof(struct clocktime));
+    memset(tv, 0, sizeof(struct os_timeval));
+    /* default to UTC time */
+    memset(tz, 0, sizeof(struct os_timezone));
 
     cp = input;
     cp = parse_number(cp, 4, &ct.year);
