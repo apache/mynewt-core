@@ -92,10 +92,12 @@ static void ui2a(unsigned long long int num, struct param *p)
         num = (unsigned char)num;
     }
 
-    while (num / d >= p->base)
+    while (num / d >= p->base) {
         d *= p->base;
+    }
     while (d != 0) {
         unsigned long long  dgt = num / d;
+
         num %= d;
         d /= p->base;
         if (n || dgt > 0 || d == 0) {
@@ -117,14 +119,15 @@ static void i2a(long long int num, struct param *p)
 
 static int a2d(char ch)
 {
-    if (ch >= '0' && ch <= '9')
+    if (ch >= '0' && ch <= '9') {
         return ch - '0';
-    else if (ch >= 'a' && ch <= 'f')
+    } else if (ch >= 'a' && ch <= 'f') {
         return ch - 'a' + 10;
-    else if (ch >= 'A' && ch <= 'F')
+    } else if (ch >= 'A' && ch <= 'F') {
         return ch - 'A' + 10;
-    else
+    } else {
         return -1;
+    }
 }
 
 static char a2i(char ch, const char **src, int base, unsigned char *nump)
@@ -132,9 +135,11 @@ static char a2i(char ch, const char **src, int base, unsigned char *nump)
     const char *p = *src;
     int num = 0;
     int digit;
+
     while ((digit = a2d(ch)) >= 0) {
-        if (digit > base)
+        if (digit > base) {
             break;
+        }
         num = num * base + digit;
         ch = *p++;
     }
@@ -145,10 +150,11 @@ static char a2i(char ch, const char **src, int base, unsigned char *nump)
 
 static int putf(FILE *putp, char c)
 {
-    if (fputc(c, putp) == EOF)
+    if (fputc(c, putp) == EOF) {
         return 0;
-    else
+    } else {
         return 1;
+    }
 }
 
 static unsigned putchw(FILE *putp, struct param *p)
@@ -159,24 +165,29 @@ static unsigned putchw(FILE *putp, struct param *p)
     char *bf = p->bf;
 
     /* Number of filling characters */
-    while (*bf++ && n > 0)
+    while (*bf++ && n > 0) {
         n--;
-    if (p->sign)
+    }
+    if (p->sign) {
         n--;
-    if (p->alt && p->base == 16)
+    }
+    if (p->alt && p->base == 16) {
         n -= 2;
-    else if (p->alt && p->base == 8)
+    } else if (p->alt && p->base == 8) {
         n--;
+    }
 
     /* Unless left-aligned, fill with space, before alternate or sign */
     if (!p->lz && !p->left) {
-        while (n-- > 0)
+        while (n-- > 0) {
             written += putf(putp, ' ');
+        }
     }
 
     /* print sign */
-    if (p->sign)
+    if (p->sign) {
         written += putf(putp, '-');
+    }
 
     /* Alternate */
     if (p->alt && p->base == 16) {
@@ -188,21 +199,24 @@ static unsigned putchw(FILE *putp, struct param *p)
 
     /* Fill with zeros, after alternate or sign */
     if (p->lz) {
-        while (n-- > 0)
+        while (n-- > 0) {
             written += putf(putp, '0');
+        }
     }
 
     /* Put actual buffer */
     bf = p->bf;
-    while ((ch = *bf++))
+    while ((ch = *bf++)) {
         written += putf(putp, ch);
+    }
 
     /* If left-aligned, pad the end with spaces. */
     if (p->left) {
-        while (n-- > 0)
+        while (n-- > 0) {
             written += putf(putp, ' ');
+        }
     }
-    
+
     return written;
 }
 
@@ -363,7 +377,7 @@ size_t tfp_format(FILE *putp, const char *fmt, va_list va)
                 v = va_arg(va_to_pass, void *);
                 p.base = 16;
                 ui2a((uintptr_t)v, &p);
-                p.width = 2 * sizeof(void*);
+                p.width = 2 * sizeof(void *);
                 p.lz = 1;
                 written += putf(putp, '0');
                 written += putf(putp, 'x');
@@ -403,7 +417,7 @@ size_t tfp_format(FILE *putp, const char *fmt, va_list va)
                 /* Write integer part to console */
                 written += putchw(putp, &p);
                 /* Take the decimal part and multiply by 1000 */
-                n = (d-n)*1000;
+                n = (d - n) * 1000;
                 /* Convert to ascii */
                 i2a(n, &p);
                 /* Set the leading zeros for the next integer output to 3 */
@@ -426,9 +440,9 @@ size_t tfp_format(FILE *putp, const char *fmt, va_list va)
             }
         }
     }
- abort:;
- 
- return written;
+abort:;
+
+    return written;
 }
 
 int vfprintf(FILE *f, const char *fmt, va_list va)
@@ -439,6 +453,7 @@ int vfprintf(FILE *f, const char *fmt, va_list va)
 int fprintf(FILE *f, const char *fmt, ...)
 {
     va_list va;
+
     va_start(va, fmt);
     int rv = vfprintf(f, fmt, va);
     va_end(va);
@@ -448,6 +463,7 @@ int fprintf(FILE *f, const char *fmt, ...)
 int printf(const char *fmt, ...)
 {
     va_list va;
+
     va_start(va, fmt);
     int rv = vfprintf(stdout, fmt, va);
     va_end(va);
@@ -458,6 +474,7 @@ int vsnprintf(char *str, size_t size, const char *fmt, va_list va)
 {
     struct MemFile state;
     FILE *f = fmemopen_w(&state, str, size);
+
     tfp_format(f, fmt, va);
     if (size > 0) {
         if (state.bytes_written < size) {
@@ -472,6 +489,7 @@ int vsnprintf(char *str, size_t size, const char *fmt, va_list va)
 int snprintf(char *str, size_t size, const char *fmt, ...)
 {
     va_list va;
+
     va_start(va, fmt);
     int rv = vsnprintf(str, size, fmt, va);
     va_end(va);

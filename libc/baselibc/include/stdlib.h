@@ -16,7 +16,7 @@ extern "C" {
 
 __extern_inline int abs(int __n)
 {
-	return (__n < 0) ? -__n : __n;
+    return (__n < 0) ? -__n : __n;
 }
 
 __extern int atoi(const char *);
@@ -28,12 +28,12 @@ __extern double strtod(const char *nptr, char **endptr);
 
 __extern_inline long labs(long __n)
 {
-	return (__n < 0L) ? -__n : __n;
+    return (__n < 0L) ? -__n : __n;
 }
 
 __extern_inline long long llabs(long long __n)
 {
-	return (__n < 0LL) ? -__n : __n;
+    return (__n < 0LL) ? -__n : __n;
 }
 
 __extern void free(void *);
@@ -61,7 +61,7 @@ __extern float strtof(const char *, char **);
 
 typedef int (*__comparefunc_t) (const void *, const void *);
 __extern void *bsearch(const void *, const void *, size_t, size_t,
-		       __comparefunc_t);
+                       __comparefunc_t);
 __extern void qsort(void *, size_t, size_t, __comparefunc_t);
 
 __extern long jrand48(unsigned short xsubi[3]);
@@ -73,37 +73,37 @@ __extern void srand48(long);
 
 __extern_inline char *getenv(const char *name)
 {
-	return NULL;
+    return NULL;
 }
 
-#define EXIT_SUCCESS	0
-#define EXIT_FAILURE	1
+#define EXIT_SUCCESS    0
+#define EXIT_FAILURE    1
 __extern void _exit(int s) __attribute__((noreturn));
 __extern_inline void exit(int err)
 {
-	_exit(err);
+    _exit(err);
 }
 
 #define RAND_MAX 0x7fffffff
 __extern_inline int rand(void)
 {
-	return (int)lrand48();
+    return (int)lrand48();
 }
 __extern_inline void srand(unsigned int __s)
 {
-	srand48(__s);
+    srand48(__s);
 }
 __extern_inline long random(void)
 {
-	return lrand48();
+    return lrand48();
 }
 __extern_inline void srandom(unsigned int __s)
 {
-	srand48(__s);
+    srand48(__s);
 }
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif				/* _STDLIB_H */
+#endif /* _STDLIB_H */

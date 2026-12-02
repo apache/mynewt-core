@@ -14,9 +14,9 @@
 struct free_arena_header;
 
 struct arena_header {
-	size_t type;
-	size_t size;
-	struct free_arena_header *next, *prev;
+    size_t type;
+    size_t size;
+    struct free_arena_header *next, *prev;
 };
 
 #ifdef DEBUG_MALLOC
@@ -45,7 +45,6 @@ extern "C" {
  * previous structure.
  */
 struct free_arena_header {
-	struct arena_header a;
-	struct free_arena_header *next_free, *prev_free;
+    struct arena_header a;
+    struct free_arena_header *next_free, *prev_free;
 };
-

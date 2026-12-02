@@ -7,18 +7,19 @@
 
 void *memcpy(void *dst, const void *src, size_t n)
 {
-	const char *p = src;
-	char *q = dst;
+    const char *p = src;
+    char *q = dst;
 #if defined(__i386__)
-	size_t nl = n >> 2;
-	__asm volatile ("cld ; rep ; movsl ; movl %3,%0 ; rep ; movsb":"+c" (nl),
-		      "+S"(p), "+D"(q)
-		      :"r"(n & 3));
+    size_t nl = n >> 2;
+
+    __asm volatile ("cld ; rep ; movsl ; movl %3,%0 ; rep ; movsb":"+c" (nl),
+              "+S"(p), "+D"(q)
+              :"r"(n & 3));
 #elif defined(__x86_64__)
-	size_t nq = n >> 3;
-	__asm volatile ("cld ; rep ; movsq ; movl %3,%%ecx ; rep ; movsb":"+c"
-		      (nq), "+S"(p), "+D"(q)
-		      :"r"((uint32_t) (n & 7)));
+    size_t nq = n >> 3;
+    __asm volatile ("cld ; rep ; movsq ; movl %3,%%ecx ; rep ; movsb":"+c"
+              (nq), "+S"(p), "+D"(q)
+              :"r"((uint32_t)(n & 7)));
 #elif defined(__arm__)
         (void)p;
         (void)q;
@@ -57,10 +58,10 @@ void *memcpy(void *dst, const void *src, size_t n)
              "4:     pop  {r0, r4}      \n"
             );
 #else
-	while (n--) {
-		*q++ = *p++;
-	}
+    while (n--) {
+        *q++ = *p++;
+    }
 #endif
 
-	return dst;
+    return dst;
 }

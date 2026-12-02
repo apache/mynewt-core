@@ -37,4 +37,4 @@ extern "C" {
 }
 #endif
 
-#endif				/* _ASSERT_H */
+#endif /* _ASSERT_H */

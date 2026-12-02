@@ -52,17 +52,17 @@ __extern char *strtok_r(char *, const char *, char **);
 /* Some dummy functions to avoid errors with C++ cstring */
 inline static int strcoll(const char *s1, const char *s2)
 {
-	return strcmp(s1, s2);
+    return strcmp(s1, s2);
 }
 
 inline static size_t strxfrm(char *dest, const char *src, size_t n)
 {
-	strncpy(dest, src, n);
-	return strlen(src);
+    strncpy(dest, src, n);
+    return strlen(src);
 }
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif				/* _STRING_H */
+#endif /* _STRING_H */

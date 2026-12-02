@@ -8,7 +8,8 @@ int memcmp(const void *s1, const void *s2, size_t n)
 {
     int d = 0;
 
-#if defined(ARCH_cortex_m3) || defined(ARCH_cortex_m4) || defined(ARCH_cortex_m7) || defined(ARCH_cortex_m33)
+#if defined(ARCH_cortex_m3) || defined(ARCH_cortex_m4) || \
+    defined(ARCH_cortex_m7) || defined(ARCH_cortex_m33)
     __asm (".syntax unified                   \n"
          "       push  {r4, r5, r6}         \n"
          "       mov   r5, #0               \n"
@@ -42,14 +43,15 @@ int memcmp(const void *s1, const void *s2, size_t n)
          : [res] "=r" (d)
         );
 #else
-	const unsigned char *c1 = s1, *c2 = s2;
+    const unsigned char *c1 = s1, *c2 = s2;
 
-	while (n--) {
-		d = (int)*c1++ - (int)*c2++;
-		if (d)
-			break;
-	}
+    while (n--) {
+        d = (int)*c1++ - (int)*c2++;
+        if (d) {
+            break;
+        }
+    }
 #endif
 
-	return d;
+    return d;
 }

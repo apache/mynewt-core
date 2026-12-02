@@ -148,6 +148,7 @@ void *malloc(size_t size)
 {
     struct free_arena_header *fp;
     void *more_mem;
+
     extern void *_sbrk(int incr);
 
     /* Make sure that adding arena header and rounding up does not wrap */
@@ -158,8 +159,9 @@ void *malloc(size_t size)
     /* Add the obligatory arena header, and round up */
     size = (size + 2 * sizeof(struct arena_header) - 1) & ARENA_SIZE_MASK;
 
-    if (!malloc_lock())
+    if (!malloc_lock()) {
         return NULL;
+    }
 
     void *result = NULL;
     size_t more;
@@ -202,8 +204,10 @@ void add_malloc_block(void *buf, size_t size)
     struct free_arena_header *fp = buf;
     struct free_arena_header *pah;
 
-    if (size < sizeof(struct free_arena_header))
-        return; // Too small.
+    if (size < sizeof(struct free_arena_header)) {
+        /* Too small. */
+        return;
+    }
 
     /* Insert the block into the management chains.  We need to set
        up the size and the main block list pointer, the rest of
@@ -211,8 +215,9 @@ void add_malloc_block(void *buf, size_t size)
     fp->a.type = ARENA_TYPE_FREE;
     fp->a.size = size;
 
-    if (!malloc_lock())
+    if (!malloc_lock()) {
         return;
+    }
 
     /* We need to insert this into the main block list in the proper
        place -- this list is required to be sorted.  Since we most likely
@@ -220,8 +225,9 @@ void add_malloc_block(void *buf, size_t size)
        the proper place. */
     for (pah = __malloc_head.a.prev; pah->a.type != ARENA_TYPE_HEAD;
          pah = pah->a.prev) {
-        if (pah < fp)
+        if (pah < fp) {
             break;
+        }
     }
 
     /* Now pah points to the node that should be the predecessor of
@@ -241,8 +247,9 @@ void free(void *ptr)
 {
     struct free_arena_header *ah;
 
-    if (!ptr)
+    if (!ptr) {
         return;
+    }
 
     ah = (struct free_arena_header *)
         ((struct arena_header *)ptr - 1);
@@ -251,8 +258,9 @@ void free(void *ptr)
     assert(ah->a.type == ARENA_TYPE_USED);
 #endif
 
-    if (!malloc_lock())
+    if (!malloc_lock()) {
         return;
+    }
 
     /* Merge into adjacent free blocks */
     ah = __free_block(ah);
@@ -262,11 +270,13 @@ void free(void *ptr)
 void get_malloc_memory_status(size_t *free_bytes, size_t *largest_block)
 {
     struct free_arena_header *fp;
+
     *free_bytes = 0;
     *largest_block = 0;
 
-    if (!malloc_lock())
+    if (!malloc_lock()) {
         return;
+    }
 
     for (fp = __malloc_head.next_free; fp->a.type != ARENA_TYPE_HEAD; fp = fp->next_free) {
         *free_bytes += fp->a.size;
@@ -280,13 +290,15 @@ void get_malloc_memory_status(size_t *free_bytes, size_t *largest_block)
 
 void set_malloc_locking(malloc_lock_t lock, malloc_unlock_t unlock)
 {
-    if (lock)
+    if (lock) {
         malloc_lock = lock;
-    else
+    } else {
         malloc_lock = &malloc_lock_nop;
+    }
 
-    if (unlock)
+    if (unlock) {
         malloc_unlock = unlock;
-    else
+    } else {
         malloc_unlock = &malloc_unlock_nop;
+    }
 }
