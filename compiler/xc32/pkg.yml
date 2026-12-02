@@ -27,4 +27,4 @@ pkg.keywords:
     - compiler
 
 pkg.deps:
-    - "@apache-mynewt-core/libc/baselibc"
+    - "@apache-mynewt-core/libc"
