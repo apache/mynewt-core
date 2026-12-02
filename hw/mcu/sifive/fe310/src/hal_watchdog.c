@@ -18,6 +18,7 @@
  */
 
 #include <assert.h>
+#include <syscfg/syscfg.h>
 #include <hal/hal_watchdog.h>
 #include <env/freedom-e300-hifive1/platform.h>
 #include <mcu/plic.h>
