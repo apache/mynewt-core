@@ -1173,6 +1173,145 @@ class TestCommentPlacement(RuleTestCase):
                          ("void f(void)\n{\n    /* foobar */\n    /* foo(); */\n    x = 1;\n}\n",
                           []))
 
+    def test_members_inside_function(self):
+        code = src("""
+            int f(void)
+            {
+                enum {
+                    st_normal, /* ground state */
+                    st_flags,  /* special flags */
+                } state;
+                struct {
+                    int a; /* a */
+                } s; /* scratch */
+                enum { A, B } e; /* one line */
+
+                return 0;
+            }
+        """)
+        self.assertViolations(code, [])
+
+
+class TestMemberCommentAlignment(RuleTestCase):
+    rule_name = "member-comment-alignment"
+
+    def test(self):
+        code = src("""
+            enum bail {
+                bail_none = 0, /* none */
+                bail_eof,       /* EOF */
+                bail_err        /* error */
+            };
+            struct foo {
+                int a; /**< a */
+                int bb;   /**< bb */
+
+                int ccc; /* ccc */
+                int d;
+                int e; /* e */
+            };
+        """)
+        self.assertViolations(code, [2, 7])
+        self.assertFix(code, src("""
+            enum bail {
+                bail_none = 0,  /* none */
+                bail_eof,       /* EOF */
+                bail_err        /* error */
+            };
+            struct foo {
+                int a;    /**< a */
+                int bb;   /**< bb */
+
+                int ccc; /* ccc */
+                int d;
+                int e; /* e */
+            };
+        """))
+
+    def test_longest_member_moves_column(self):
+        code = src("""
+            struct foo {
+                int a;  /* a */
+                int b;  /* b */
+                int long_name; /* c */
+            };
+        """)
+        self.assertViolations(code, [2, 3])
+        self.assertFix(code, src("""
+            struct foo {
+                int a;         /* a */
+                int b;         /* b */
+                int long_name; /* c */
+            };
+        """))
+
+    def test_nested_and_local(self):
+        code = src("""
+            struct foo {
+                struct {
+                    int x; /* x */
+                    int yy; /* y */
+                } inner;   /* inner */
+                char *s = "/* no */"; /* s */
+            };
+            int f(void)
+            {
+                enum {
+                    st_a, /* a */
+                    st_bb, /* b */
+                } state; /* not a member */
+                int x; /* not a member */
+
+                return 0;
+            }
+        """)
+        self.assertViolations(code, [3, 5, 11])
+        self.assertFix(code, src("""
+            struct foo {
+                struct {
+                    int x;  /* x */
+                    int yy; /* y */
+                } inner;              /* inner */
+                char *s = "/* no */"; /* s */
+            };
+            int f(void)
+            {
+                enum {
+                    st_a,  /* a */
+                    st_bb, /* b */
+                } state; /* not a member */
+                int x; /* not a member */
+
+                return 0;
+            }
+        """))
+
+    def test_aligned_and_function_returning_struct(self):
+        code = src("""
+            struct foo {
+                int a;      /* a */
+                int bb;     /* b */
+            };
+            struct foo f(void)
+            {
+                int a; /* x */
+                int bb; /* y */
+            }
+        """)
+        self.assertViolations(code, [])
+
+    def test_too_long_is_not_fixed(self):
+        code = src("""
+            struct foo {
+                int a; /* a */
+                int b;                                                       /* %s */
+            };
+        """) % ("x" * 30)
+        self.assertViolations(code, [2, 3])
+        violations = check(self.rule_name, code)
+        self.assertFalse(any(v.fixable for v in violations))
+        self.assertEqual(fix(self.rule_name, code), code)
+
 
 # ---------------------------------------------------------------- engine ----
 
