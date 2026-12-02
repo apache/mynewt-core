@@ -21,6 +21,7 @@
 #include <assert.h>
 #include <stdint.h>
 #include <stdbool.h>
+#include <syscfg/syscfg.h>
 #include "mcu/fe310_hal.h"
 #include <hal/hal_flash_int.h>
 #include <env/freedom-e300-hifive1/platform.h>
