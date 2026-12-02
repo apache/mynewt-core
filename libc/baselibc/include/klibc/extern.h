@@ -15,8 +15,6 @@ extern "C" {
 #define __extern extern
 #endif
 
-#define __alias(x) __attribute__((weak, alias(x)))
-
 #ifdef __cplusplus
 }
 #endif

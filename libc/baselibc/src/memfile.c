@@ -1,6 +1,6 @@
 #include <stdio.h>
 
-size_t memfile_write(FILE *instance, const char *bp, size_t n)
+static size_t memfile_write(FILE *instance, const char *bp, size_t n)
 {
     struct MemFile *f = (struct MemFile *)instance;
     size_t i = 0;
@@ -16,7 +16,7 @@ size_t memfile_write(FILE *instance, const char *bp, size_t n)
     return i;
 }
 
-const struct File_methods MemFile_methods = {
+static const struct File_methods MemFile_methods = {
     &memfile_write,
     NULL
 };

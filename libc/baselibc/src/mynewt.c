@@ -219,12 +219,14 @@ strtof(const char *str, char **strend)
 
 static struct os_mutex heap_mutex;
 
-bool heap_lock(void)
+static bool
+heap_lock(void)
 {
     return os_mutex_pend(&heap_mutex, OS_TIMEOUT_NEVER) == 0;
 }
 
-void heap_unlock(void)
+static void
+heap_unlock(void)
 {
     os_mutex_release(&heap_mutex);
 }
