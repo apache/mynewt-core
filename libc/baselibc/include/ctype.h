@@ -9,6 +9,7 @@
 
 #include <klibc/extern.h>
 #include <klibc/inline.h>
+#include <klibc/visibility.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -39,10 +40,12 @@ __extern_inline int isalnum(int __c)
     return isalpha(__c) || isdigit(__c);
 }
 
+#if __BASELIBC_MISC_VISIBLE || __BASELIBC_XSI_VISIBLE
 __extern_inline int isascii(int __c)
 {
     return !(__c & ~0x7f);
 }
+#endif
 
 __extern_inline int isblank(int __c)
 {

@@ -7,6 +7,7 @@
 
 #include <klibc/extern.h>
 #include <klibc/inline.h>
+#include <klibc/visibility.h>
 #include <stddef.h>
 #include <stdbool.h>
 
@@ -41,6 +42,7 @@ __extern void *malloc(size_t);
 __extern void *calloc(size_t, size_t);
 __extern void *realloc(void *, size_t);
 
+#if __BASELIBC_MISC_VISIBLE
 /* Giving malloc some memory from which to allocate */
 __extern void add_malloc_block(void *, size_t);
 __extern void get_malloc_memory_status(size_t *, size_t *);
@@ -52,6 +54,7 @@ __extern void get_malloc_memory_status(size_t *, size_t *);
 typedef bool (*malloc_lock_t)();
 typedef void (*malloc_unlock_t)();
 __extern void set_malloc_locking(malloc_lock_t, malloc_unlock_t);
+#endif
 
 __extern long strtol(const char *, char **, int);
 __extern long long strtoll(const char *, char **, int);
@@ -64,12 +67,14 @@ __extern void *bsearch(const void *, const void *, size_t, size_t,
                        __comparefunc_t);
 __extern void qsort(void *, size_t, size_t, __comparefunc_t);
 
+#if __BASELIBC_MISC_VISIBLE || __BASELIBC_XSI_VISIBLE
 __extern long jrand48(unsigned short xsubi[3]);
 __extern long mrand48(void);
 __extern long nrand48(unsigned short xsubi[3]);
 __extern long lrand48(void);
 __extern unsigned short *seed48(const unsigned short *);
 __extern void srand48(long);
+#endif
 
 __extern_inline char *getenv(const char *name)
 {
@@ -85,14 +90,9 @@ __extern_inline void exit(int err)
 }
 
 #define RAND_MAX 0x7fffffff
-__extern_inline int rand(void)
-{
-    return (int)lrand48();
-}
-__extern_inline void srand(unsigned int __s)
-{
-    srand48(__s);
-}
+__extern int rand(void);
+__extern void srand(unsigned int);
+#if __BASELIBC_MISC_VISIBLE || __BASELIBC_XSI_VISIBLE >= 4
 __extern_inline long random(void)
 {
     return lrand48();
@@ -101,6 +101,7 @@ __extern_inline void srandom(unsigned int __s)
 {
     srand48(__s);
 }
+#endif
 
 #ifdef __cplusplus
 }

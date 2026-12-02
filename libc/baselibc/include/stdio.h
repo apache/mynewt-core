@@ -7,6 +7,7 @@
 
 #include <klibc/extern.h>
 #include <klibc/inline.h>
+#include <klibc/visibility.h>
 #include <stdarg.h>
 #include <stddef.h>
 #include <string.h>
@@ -88,12 +89,6 @@ __extern_inline int fgetc(FILE *f)
     return fread(&ch, 1, 1, f) == 1 ? ch : EOF;
 }
 
-__extern int errno;
-__extern_inline char *strerror(int errnum)
-{
-    return (char *)"error_str";
-}
-
 __extern_inline int putchar(int c)
 {
     return fputc(c, stdout);
@@ -113,12 +108,15 @@ __extern int sprintf(char *, const char *, ...);
 __extern int vsprintf(char *, const char *, va_list);
 __extern int snprintf(char *, size_t n, const char *, ...);
 __extern int vsnprintf(char *, size_t n, const char *, va_list);
+#if __BASELIBC_GNU_VISIBLE
 __extern int asprintf(char **, const char *, ...);
 __extern int vasprintf(char **, const char *, va_list);
+#endif
 
 __extern int sscanf(const char *, const char *, ...);
 __extern int vsscanf(const char *, const char *, va_list);
 
+#if __BASELIBC_MISC_VISIBLE
 /* Open a memory buffer for writing.
  Note: Does not write null terminator.*/
 struct MemFile
@@ -130,6 +128,7 @@ struct MemFile
 };
 
 FILE *fmemopen_w(struct MemFile *storage, char *buffer, size_t size);
+#endif
 
 #ifdef __cplusplus
 }
