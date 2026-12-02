@@ -63,4 +63,4 @@ syscfg.defs:
 
 syscfg.restrictions:
     # As long as MEM_LIBC_MALLOC is 1 this restriction applies
-    - 'BASELIBC_THREAD_SAFE_HEAP_ALLOCATION'
+    - 'LIBC_THREAD_SAFE_HEAP_ALLOCATION'
