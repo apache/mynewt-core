@@ -28,7 +28,7 @@ pkg.deps:
 pkg.req_apis:
     - console
 
-pkg.init.BASELIBC_THREAD_SAFE_HEAP_ALLOCATION:
+pkg.init:
     baselibc_init: 0
 
 pkg.cflags:

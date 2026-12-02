@@ -23,6 +23,10 @@ pkg.keywords:
     - libc
 
 pkg.deps:
+    - "@apache-mynewt-core/kernel/os"
+
+pkg.init.LIBC_THREAD_SAFE_HEAP_ALLOCATION:
+    nano_malloc_lock_init: 0
 
 pkg.lflags:
     - -specs=nano.specs
@@ -31,3 +35,8 @@ pkg.lflags:
 
 pkg.lflags.FLOAT_USER:
     - -u_printf_float
+
+# Make sure Mynewt lock functions are used instead of newlib empty ones
+pkg.lflags.LIBC_THREAD_SAFE_HEAP_ALLOCATION:
+    - -u__malloc_lock
+    - -u__malloc_unlock
