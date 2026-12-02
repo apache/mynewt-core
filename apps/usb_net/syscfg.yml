@@ -32,7 +32,7 @@ syscfg.vals:
     USBD_STACK_SIZE: 256
 
     # lwIP heap is shared between tasks.
-    BASELIBC_THREAD_SAFE_HEAP_ALLOCATION: 1
+    LIBC_THREAD_SAFE_HEAP_ALLOCATION: 1
     # Ethernet DHCP client, DHCP server on USB, inet_def_service (3)
     # and DNS client.
     LWIP_NUM_UDP_PCB: 8
