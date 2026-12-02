@@ -27,3 +27,8 @@ pkg.deps:
     - "@apache-mynewt-core/test/testutil"
     - "@apache-mynewt-core/sys/console/stub"
     - "@apache-mynewt-core/sys/log/stub"
+
+# Test baselibc functions, not compiler builtins, and see all extensions
+pkg.cflags:
+    - -fno-builtin
+    - -D_GNU_SOURCE
