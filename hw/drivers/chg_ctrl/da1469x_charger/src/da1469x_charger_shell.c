@@ -22,6 +22,7 @@
 #if MYNEWT_VAL(DA1469X_CHARGER_CLI)
 
 #include <console/console.h>
+#include <strings.h>
 #include <shell/shell.h>
 #include <da1469x_charger/da1469x_charger.h>
 #include <parse/parse.h>
