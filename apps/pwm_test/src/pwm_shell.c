@@ -17,6 +17,11 @@
  * under the License.
  */
 
+/* strtok_r() is POSIX */
+#ifndef _POSIX_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#endif
+
 #include "os/mynewt.h"
 #include "os/os_dev.h"
 #include "console/console.h"
