@@ -18,6 +18,7 @@
  */
 
 #include <string.h>
+#include <strings.h>
 #include <errno.h>
 #include "os/mynewt.h"
 #include "console/console.h"
