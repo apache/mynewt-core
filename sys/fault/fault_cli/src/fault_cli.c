@@ -20,6 +20,7 @@
 #include <inttypes.h>
 #include <stddef.h>
 #include <string.h>
+#include <strings.h>
 #include <limits.h>
 #include "os/mynewt.h"
 #include "console/console.h"
