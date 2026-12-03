@@ -21,6 +21,7 @@
 #include <hal/hal_system.h>
 #include <mpu_armv8.h>
 #include <mynewt_cm.h>
+#include <fsl_clock.h>
 
 static int
 mpu_add_region(uint32_t rnr, uint32_t start, size_t size, uint8_t attr_ix, uint8_t ro, uint8_t xn)
@@ -59,6 +60,9 @@ void
 hal_system_init(void)
 {
     SystemCoreClockUpdate();
+
+    /* IOCON registers ignore writes until its clock is enabled */
+    CLOCK_EnableClock(kCLOCK_Iocon);
 
     /* Relocate the vector table */
     NVIC_Relocate();
