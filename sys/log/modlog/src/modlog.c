@@ -522,6 +522,12 @@ modlog_init(void)
                          LOG_LEVEL_DEBUG, NULL);
     SYSINIT_PANIC_ASSERT(rc == 0);
 #endif
+
+    /* Register mappings defined with MODLOG_REGISTER(). */
+    LINK_TABLE_FOREACH(e, modlog_static_mappings) {
+        rc = modlog_register(e->module, e->log, e->min_level, NULL);
+        SYSINIT_PANIC_ASSERT(rc == 0);
+    }
 }
 
 #else /* LOG_FULL */
