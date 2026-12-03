@@ -35,6 +35,7 @@
 #include "shell/shell.h"
 #include "console/console.h"
 #include "base64/hex.h"
+#include "console/ticks.h"
 #include "tinycbor/cbor.h"
 #include "log_cbor_reader/log_cbor_reader.h"
 
@@ -190,6 +191,7 @@ shell_log_dump_cmd(int argc, char **argv)
     bool reverse = false;
     bool dump_logs = true;
     bool dump_bmarks = false;
+    char ticks_on;
     uint32_t bmarks_size = 0;
     struct log_fcb_bmark *bmarks = NULL;
     struct walk_arg arg = {};
@@ -372,9 +374,14 @@ shell_log_dump_cmd(int argc, char **argv)
             log_offset.lo_data_len = 0;
 
             if (dump_logs) {
+                ticks_on = console_get_ticks();
                 arg.count = 0;
                 log_offset.lo_index = arg.idx;
+                console_no_ticks();
                 rc = log_walk_body(log, shell_log_dump_entry, &log_offset);
+                if (ticks_on) {
+                    console_yes_ticks();
+                }
             } else if (!dump_bmarks) {
                 /* Measure time for log_walk */
                 shell_log_count = 0;
