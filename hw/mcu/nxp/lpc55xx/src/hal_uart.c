@@ -608,7 +608,7 @@ hal_uart_config(int uart_num, int32_t speed, uint8_t databits, uint8_t stopbits,
     NVIC_SetVector(uart->irqn, (uint32_t)uart->isr);
 
     /* Initialize UART device */
-    USART_Init(uart->base, &uconfig, CLOCK_GetFlexCommClkFreq(uart->clk_src));
+    USART_Init(uart->base, &uconfig, CLOCK_GetFlexCommClkFreq(uart_num));
     USART_TransferCreateHandle(uart->base, &uart->fsl_handle, usart_transfer_callback, uart);
 
     hal_uart_start_rx(uart_num);
