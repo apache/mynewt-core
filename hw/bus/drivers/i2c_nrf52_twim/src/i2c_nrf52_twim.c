@@ -17,7 +17,13 @@
  * under the License.
  */
 
+/* asprintf() is a GNU extension */
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
+
 #include <assert.h>
+#include <stdio.h>
 #include "defs/error.h"
 #include "hal/hal_gpio.h"
 #include "bus/bus.h"

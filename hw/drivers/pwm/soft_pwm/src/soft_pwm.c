@@ -17,8 +17,14 @@
  * under the License.
  */
 
+/* asprintf() is a GNU extension */
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
+
 #include <assert.h>
 #include <errno.h>
+#include <stdio.h>
 #include <string.h>
 #include "os/mynewt.h"
 #include <pwm/pwm.h>
