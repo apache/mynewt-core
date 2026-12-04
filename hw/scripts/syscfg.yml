@@ -91,6 +91,22 @@ syscfg.defs:
         description: >
             Target name for JLink (i.e. Cortex_M33, NRF5340_XXAA_APP).
         value:
+    MYNEWT_DOWNLOADER_JLINK_LOAD_METHOD:
+        description: >
+            Method used by jlink downloader to program flash: restore
+            (gdb restore through JLinkGDBServer) or loadbin (J-Link
+            Commander loadbin and verifybin). Environment variable
+            JLINK_LOAD_METHOD overrides this value.
+        choices:
+            - restore
+            - loadbin
+        value: restore
+    MYNEWT_DOWNLOADER_JLINK_PIN_RESET:
+        description: >
+            Start target after loadbin with a pulse on nRESET pin instead
+            of J-Link reset (for MCUs that J-Link reset leaves in boot ROM).
+            Environment variable JLINK_PIN_RESET overrides this value.
+        value: 0
     PYOCD_TARGET:
         description: >
             Target name for pyocd (command:
