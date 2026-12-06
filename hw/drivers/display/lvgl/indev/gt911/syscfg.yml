@@ -1,0 +1,48 @@
+# Licensed to the Apache Software Foundation (ASF) under one
+# or more contributor license agreements.  See the NOTICE file
+# distributed with this work for additional information
+# regarding copyright ownership.  The ASF licenses this file
+# to you under the Apache License, Version 2.0 (the
+# "License"); you may not use this file except in compliance
+# with the License.  You may obtain a copy of the License at
+#
+#  http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+#
+
+syscfg.defs:
+    GT911_I2C_DEV_NAME:
+        description: I2C bus device name that touch controller is connected to.
+        value: '"i2c0"'
+    GT911_I2C_FREQ:
+        description: I2C frequency for touch controller (kHz).
+        value: 400
+    GT911_I2C_ADDR:
+        description: >
+            GT911 I2C address 0x5D or 0x14. When GT911_RESET_PIN and
+            GT911_INT_PIN are set, address is selected during reset.
+        value: 0x5D
+    GT911_INT_PIN:
+        description: GT911 interrupt pin, used for address selection only.
+        value: -1
+    GT911_RESET_PIN:
+        description: GT911 reset pin.
+        value: -1
+
+    GT911_LOG_MODULE:
+        description: 'Numeric module ID to use for GT911 log messages.'
+        value: 91
+    GT911_LOG_LVL:
+        description: 'Minimum level for the GT911 log.'
+        value: 1
+
+syscfg.logs:
+    GT911_LOG:
+        module: MYNEWT_VAL(GT911_LOG_MODULE)
+        level: MYNEWT_VAL(GT911_LOG_LVL)
