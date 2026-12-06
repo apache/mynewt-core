@@ -56,7 +56,6 @@ pkg.ign_dirs:
 
 pkg.deps:
     - "@apache-mynewt-core/hw/hal"
-    - "@apache-mynewt-core/hw/drivers/display/lcd_itf"
 
 pkg.deps.LVGL_GC9A01:
     - "@apache-mynewt-core/hw/drivers/display/lvgl/tft/gc9a01"
