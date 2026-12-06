@@ -123,7 +123,8 @@ struct stm32_qspi_dev_data stm32_qspi_data = {
             .ClockPrescaler = 5,
             .FifoThreshold = 4,
             .SampleShifting = QSPI_SAMPLE_SHIFTING_NONE,
-            .FlashSize = 20,
+            /* FSIZE + 1 address bits, size is power of 2 */
+            .FlashSize = __builtin_ctz(QSPI_SIZE) - 1,
             .ChipSelectHighTime = QSPI_CS_HIGH_TIME_4_CYCLE,
             .ClockMode = QSPI_CLOCK_MODE_3,
 #ifdef QUADSPI_CR_DFM
