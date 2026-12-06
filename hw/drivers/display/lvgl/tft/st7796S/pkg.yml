@@ -21,3 +21,6 @@ pkg.description: LVGL display driver for ST7796S
 pkg.author: "Apache Mynewt <dev@mynewt.apache.org>"
 pkg.homepage: "http://mynewt.apache.org/"
 pkg.keywords:
+
+pkg.deps:
+    - "@apache-mynewt-core/hw/drivers/display/lcd_itf"

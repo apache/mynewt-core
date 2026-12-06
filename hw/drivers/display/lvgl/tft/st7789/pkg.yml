@@ -25,3 +25,4 @@ pkg.keywords:
 pkg.cflags:
 
 pkg.deps:
+    - "@apache-mynewt-core/hw/drivers/display/lcd_itf"
