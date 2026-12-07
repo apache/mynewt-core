@@ -117,6 +117,23 @@ static char console_prompt[MYNEWT_VAL(CONSOLE_PROMPT_MAX_LEN)];
 static uint16_t prompt_len;
 /* Current history line, 0 no history line */
 static history_handle_t history_line;
+/* Characters after cursor are highlighted history search result */
+static bool trailing_selection;
+
+/* Default terminal width used until terminal reports real value */
+#define REDRAW_DEFAULT_COLUMNS      80
+/* Number of redraw attempts postponed due to unfinished log line */
+#define REDRAW_MAX_MIDLINE_RETRIES  10
+/*
+ * CONSOLE_PROMPT_REDRAW: prompt and edited line are drawn on terminal
+ * and cursor is placed where 'cur' points to.
+ */
+static bool prompt_visible;
+/* Terminal width, 0 - not known yet */
+static uint16_t term_columns;
+static uint8_t redraw_midline_retries;
+static bool redraw_callout_ready;
+static struct os_callout redraw_callout;
 
 static void
 console_nlip_disable_echo(void)
@@ -379,6 +396,134 @@ console_init_terminal(void)
     }
 }
 
+static inline void cursor_backward(unsigned int count);
+
+/*
+ * Erase prompt and edited line from terminal. Cursor is left at the
+ * beginning of the line where prompt was, ready for log output.
+ */
+static void
+console_prompt_hide(void)
+{
+    char seq[14] = CSI;
+    char *p;
+    unsigned int pos;
+    unsigned int columns;
+    unsigned int rows_up;
+
+    if (!prompt_visible) {
+        return;
+    }
+
+    /* Edited line may be wrapped, find row where prompt starts */
+    pos = prompt_len + (echo ? cur : 0);
+    columns = term_columns ? term_columns : REDRAW_DEFAULT_COLUMNS;
+    /*
+     * When cursor is just after last column it is still in the same
+     * row (pending wrap), hence pos - 1.
+     */
+    rows_up = pos ? (pos - 1) / columns : 0;
+    if (rows_up) {
+        p = add_ascii_num_with_char(seq + 2, rows_up, 'A');
+        console_write_nolock(seq, p - seq);
+    }
+    /* Erase prompt line and everything below (wrapped part of the line) */
+    console_write_str("\r" CSI "J");
+    prompt_visible = false;
+}
+
+/*
+ * Draw prompt and edited line at current cursor position and put
+ * cursor in place pointed by 'cur'.
+ */
+static void
+console_prompt_show(const char *line, unsigned int len, unsigned int back)
+{
+    if (prompt_visible) {
+        return;
+    }
+
+    /* Log line was not finished, prompt must start in new line */
+    if (console_is_midline) {
+        console_out_nolock('\n');
+        console_is_midline = 0;
+    }
+    redraw_midline_retries = 0;
+    console_write_nolock(console_prompt, prompt_len);
+    if (echo && line) {
+        console_write_nolock(line, len - back);
+        if (back) {
+            if (trailing_selection) {
+                console_write_str(CSI "7m");
+            }
+            console_write_nolock(line + len - back, back);
+            if (trailing_selection) {
+                console_write_str(CSI "0m");
+            }
+            cursor_backward(back);
+        }
+    }
+    prompt_visible = true;
+}
+
+/* Draw prompt with line that is being edited */
+static void
+console_prompt_show_input(void)
+{
+    struct console_input *input = NULL;
+
+    if (current_line_ev) {
+        input = current_line_ev->ev_arg;
+    }
+    if (input) {
+        console_prompt_show(input->line, cur + trailing_chars, trailing_chars);
+    } else {
+        console_prompt_show(NULL, 0, 0);
+    }
+}
+
+static void
+console_prompt_redraw_schedule(void)
+{
+    os_time_t ticks;
+
+    if (redraw_callout_ready && !os_callout_queued(&redraw_callout)) {
+        ticks = os_time_ms_to_ticks32(MYNEWT_VAL(CONSOLE_PROMPT_REDRAW_DELAY_MS));
+        os_callout_reset(&redraw_callout, ticks ? ticks : 1);
+    }
+}
+
+/*
+ * Deferred prompt redraw, called some time after log output.
+ */
+static void
+console_prompt_redraw_cb(struct os_event *ev)
+{
+    bool reschedule = false;
+
+    if (console_lock(0) != OS_OK) {
+        console_prompt_redraw_schedule();
+        return;
+    }
+
+    if (prompt_visible || g_console_silence || g_is_output_nlip) {
+        /* Nothing to do or not a good time */
+    } else if (console_is_midline &&
+               redraw_midline_retries < REDRAW_MAX_MIDLINE_RETRIES) {
+        /* Give log a chance to finish line before prompt is drawn */
+        redraw_midline_retries++;
+        reschedule = true;
+    } else if (prompt_len || cur || trailing_chars) {
+        console_prompt_show_input();
+    }
+
+    (void)console_unlock();
+
+    if (reschedule) {
+        console_prompt_redraw_schedule();
+    }
+}
+
 /*
  * Switch output to prompt portion of the terminal (last line).
  */
@@ -390,8 +535,9 @@ console_switch_to_prompt(void)
 
     console_init_terminal();
     /* If terminal size is not known yet, try asking terminal first */
-    if (MYNEWT_VAL(CONSOLE_PROMPT_STICKY) &&
-        max_row == 0 && !terminal_size_requested) {
+    if (((MYNEWT_VAL(CONSOLE_PROMPT_STICKY) && max_row == 0) ||
+         (MYNEWT_VAL(CONSOLE_PROMPT_REDRAW) && term_columns == 0)) &&
+        !terminal_size_requested) {
         request_terminal_size();
     }
     /*
@@ -418,6 +564,8 @@ console_switch_to_prompt(void)
                 console_write_str(CSI "?25h");
             }
         }
+    } else if (MYNEWT_VAL(CONSOLE_PROMPT_REDRAW)) {
+        console_prompt_show_input();
     }
 }
 
@@ -454,6 +602,9 @@ console_switch_to_logs(void)
         }
         cursor_restore();
         prompt_has_focus = false;
+    } else if (MYNEWT_VAL(CONSOLE_PROMPT_REDRAW)) {
+        console_prompt_hide();
+        console_prompt_redraw_schedule();
     }
 }
 
@@ -477,11 +628,15 @@ console_prompt_set(const char *prompt, const char *line)
 {
     bool locked;
 
-    prompt_len = strlen(prompt);
-
     /* If this assert fails increase value of CONSOLE_PROMPT_MAX_LEN */
-    assert(MYNEWT_VAL(CONSOLE_PROMPT_MAX_LEN) > prompt_len);
+    assert(MYNEWT_VAL(CONSOLE_PROMPT_MAX_LEN) > strlen(prompt));
 
+    locked = console_lock(1000) == OS_OK;
+
+    /* Erase old prompt (if visible) while its length and cursor position are known */
+    console_prompt_hide();
+
+    prompt_len = strlen(prompt);
     strcpy(console_prompt, prompt);
 
     /* Place cursor at the end, no trailing chars */
@@ -492,15 +647,14 @@ console_prompt_set(const char *prompt, const char *line)
     }
     trailing_chars = 0;
 
-    locked = console_lock(1000) == OS_OK;
-
+    /* In redraw mode this also draws prompt and edited line */
     console_switch_to_prompt();
     if (MYNEWT_VAL(CONSOLE_PROMPT_STICKY) && prompt_has_focus) {
         console_write_str(CSI "999;1H");
         console_write_nolock(prompt, prompt_len);
         console_write_nolock(line, cur);
         console_write_str(CSI "K");
-    } else {
+    } else if (!MYNEWT_VAL(CONSOLE_PROMPT_REDRAW)) {
         console_write(prompt, prompt_len);
         console_write(line, cur);
     }
@@ -643,8 +797,6 @@ cursor_backward(unsigned int count)
         console_write_nolock(seq, p - seq);
     }
 }
-
-static bool trailing_selection;
 
 /*
  * The following two weak functions are here in case linker does not allow
@@ -957,6 +1109,11 @@ ansi_cmd:
         }
         break;
     case DSR_CPS:
+        if (MYNEWT_VAL(CONSOLE_PROMPT_REDRAW) && terminal_size_requested) {
+            /* Only width is needed, it is used to erase wrapped lines */
+            terminal_size_requested = false;
+            term_columns = ansi_val_2;
+        }
         if (MYNEWT_VAL(CONSOLE_PROMPT_STICKY) && terminal_size_requested) {
             terminal_size_requested = false;
             max_row = ansi_val;
@@ -1195,6 +1352,11 @@ console_handle_char(uint8_t byte)
                 }
                 console_filter_out('\r');
                 console_filter_out('\n');
+                if (MYNEWT_VAL(CONSOLE_PROMPT_REDRAW)) {
+                    /* Entered line stays on screen, next prompt goes below */
+                    prompt_visible = false;
+                    console_prompt_redraw_schedule();
+                }
             }
             if (!MYNEWT_VAL_CHOICE(CONSOLE_HISTORY, none)) {
                 console_history_add(input->line, NULL);
@@ -1230,6 +1392,11 @@ console_handle_char(uint8_t byte)
         case VT:
             if (MYNEWT_VAL(CONSOLE_PROMPT_STICKY)) {
                 request_terminal_size();
+            } else if (MYNEWT_VAL(CONSOLE_PROMPT_REDRAW)) {
+                /* Terminal could have been resized, check width again */
+                console_prompt_hide();
+                request_terminal_size();
+                console_switch_to_prompt();
             } else {
                 console_out_nolock(VT);
             }
@@ -1336,6 +1503,11 @@ console_pkg_init(void)
 
     os_eventq_init(&avail_queue);
     os_mutex_init(&console_write_lock);
+    if (MYNEWT_VAL(CONSOLE_PROMPT_REDRAW)) {
+        os_callout_init(&redraw_callout, os_eventq_dflt_get(),
+                        console_prompt_redraw_cb, NULL);
+        redraw_callout_ready = true;
+    }
 
 #if MYNEWT_VAL(CONSOLE_UART)
     rc = uart_console_init();

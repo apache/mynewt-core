@@ -74,6 +74,20 @@ syscfg.defs:
             If set to 1 prompt will be visible all the time at the
             bottom of terminal if terminal was detected.
         value: 0
+    CONSOLE_PROMPT_REDRAW:
+        description: >
+            If set to 1 prompt and edited line are erased before log output
+            and drawn again below the logs. Unlike CONSOLE_PROMPT_STICKY
+            it does not use terminal scrolling region so it survives
+            terminal resize and lost output (e.g. TCP console dropping data).
+            CTRL-L redraws prompt line.
+        value: 0
+    CONSOLE_PROMPT_REDRAW_DELAY_MS:
+        description: >
+            Time (in ms) after log output when erased prompt is drawn again.
+            During continuous log output prompt is drawn at most once per
+            this period. Prompt is drawn immediately when key is pressed.
+        value: 50
     CONSOLE_PROMPT_SOFT_CURSOR:
         description: >
             Set this to 1 for VT102 like terminals in case of volume of
@@ -148,3 +162,6 @@ syscfg.defs:
         description: >
             Sysinit stage for console functionality.
         value: 20
+
+syscfg.restrictions:
+    - '!CONSOLE_PROMPT_STICKY || !CONSOLE_PROMPT_REDRAW'
