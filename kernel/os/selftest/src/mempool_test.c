@@ -22,11 +22,7 @@
 #include "testutil/testutil.h"
 #include "os_test_priv.h"
 
-#if OS_CFG_ALIGNMENT == OS_CFG_ALIGN_4
-int alignment = 4;
-#else
-int alignment = 8;
-#endif
+int alignment = OS_ALIGNMENT;
 
 /* Test memory pool structure */
 struct os_mempool g_TstMempool;
@@ -46,11 +42,8 @@ mempool_test_get_pool_size(int num_blocks, int block_size)
 {
     int mem_pool_size;
 
-#if OS_CFG_ALIGNMENT == OS_CFG_ALIGN_4
-    mem_pool_size = (num_blocks * ((block_size + 3)/4) * sizeof(os_membuf_t));
-#else
-    mem_pool_size = (num_blocks * ((block_size + 7)/8) * sizeof(os_membuf_t));
-#endif
+    mem_pool_size = num_blocks * ((block_size + OS_ALIGNMENT - 1) / OS_ALIGNMENT) *
+                    sizeof(os_membuf_t);
 
     return mem_pool_size;
 }

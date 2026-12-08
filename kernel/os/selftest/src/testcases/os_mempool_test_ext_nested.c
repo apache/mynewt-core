@@ -45,7 +45,7 @@ put_cb(struct os_mempool_ext *mpe, void *block, void *arg)
 
 TEST_CASE_SELF(os_mempool_test_ext_nested)
 {
-    uint8_t buf[OS_MEMPOOL_BYTES(10, 32)];
+    os_membuf_t buf[OS_MEMPOOL_SIZE(10, 32)];
     int *elem;
     int rc;
 
