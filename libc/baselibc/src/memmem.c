@@ -18,7 +18,11 @@ void *memmem(const void *haystack, size_t n, const void *needle, size_t m)
 
     size_t j, k, l;
 
-    if (m > n || !m || !n) {
+    /* Empty needle is found at the beginning of haystack */
+    if (!m) {
+        return (void *)haystack;
+    }
+    if (m > n) {
         return NULL;
     }
 
