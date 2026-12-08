@@ -33,8 +33,8 @@ extern "C" {
 
 #define MBUF_TEST_DATA_LEN          (1024)
 
-extern os_membuf_t os_mbuf_membuf[OS_MEMPOOL_SIZE(MBUF_TEST_POOL_BUF_SIZE,
-        MBUF_TEST_POOL_BUF_COUNT)];
+extern os_membuf_t os_mbuf_membuf[OS_MEMPOOL_SIZE(MBUF_TEST_POOL_BUF_COUNT,
+        MBUF_TEST_POOL_BUF_SIZE)];
 
 extern struct os_mbuf_pool os_mbuf_pool;
 extern struct os_mempool os_mbuf_mempool;

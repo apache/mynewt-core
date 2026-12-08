@@ -27,8 +27,8 @@
 
 #define MBUF_TEST_DATA_LEN          (1024)
 
-os_membuf_t os_mbuf_membuf[OS_MEMPOOL_SIZE(MBUF_TEST_POOL_BUF_SIZE,
-        MBUF_TEST_POOL_BUF_COUNT)];
+os_membuf_t os_mbuf_membuf[OS_MEMPOOL_SIZE(MBUF_TEST_POOL_BUF_COUNT,
+        MBUF_TEST_POOL_BUF_SIZE)];
 
 struct os_mbuf_pool os_mbuf_pool;
 struct os_mempool os_mbuf_mempool;

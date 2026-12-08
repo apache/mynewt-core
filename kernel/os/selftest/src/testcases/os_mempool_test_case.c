@@ -59,11 +59,7 @@ retest:
                 mem_pool_size, (unsigned long)TstMembufSz);
 
     /* Get the real block size */
-#if (OS_CFG_ALIGNMENT == OS_CFG_ALIGN_4)
-    true_block_size = (g_TstMempool.mp_block_size + 3) & ~3;
-#else
-    true_block_size = (g_TstMempool.mp_block_size + 7) & ~7;
-#endif
+    true_block_size = OS_ALIGN(g_TstMempool.mp_block_size, OS_ALIGNMENT);
 
     /* Traverse free list. Better add up to number of blocks! */
     cnt = 0;

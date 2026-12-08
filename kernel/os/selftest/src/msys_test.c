@@ -25,9 +25,12 @@
 #include "msys_test.h"
 #include "os_priv.h"
 
-os_membuf_t msys_mbuf_membuf1[OS_MEMPOOL_SIZE(MSYS_TEST_POOL_BIG_BUF_SIZE, MSYS_TEST_POOL_BIG_BUF_COUNT)];
-os_membuf_t msys_mbuf_membuf2[OS_MEMPOOL_SIZE(MSYS_TEST_POOL_SMALL_BUF_SIZE, MSYS_TEST_POOL_SMALL_BUF_COUNT)];
-os_membuf_t msys_mbuf_membuf3[OS_MEMPOOL_SIZE(MSYS_TEST_POOL_MED_BUF_SIZE, MSYS_TEST_POOL_MED_BUF_COUNT)];
+os_membuf_t msys_mbuf_membuf1[OS_MEMPOOL_SIZE(MSYS_TEST_POOL_BIG_BUF_COUNT,
+                                              MSYS_TEST_POOL_BIG_BUF_SIZE)];
+os_membuf_t msys_mbuf_membuf2[OS_MEMPOOL_SIZE(MSYS_TEST_POOL_SMALL_BUF_COUNT,
+                                              MSYS_TEST_POOL_SMALL_BUF_SIZE)];
+os_membuf_t msys_mbuf_membuf3[OS_MEMPOOL_SIZE(MSYS_TEST_POOL_MED_BUF_COUNT,
+                                              MSYS_TEST_POOL_MED_BUF_SIZE)];
 
 struct os_mempool msys_mempool1;
 struct os_mempool msys_mempool2;
