@@ -140,6 +140,7 @@ TEST_CASE_SELF(strchr_test)
 
     TEST_ASSERT(strrchr(s, 'b') == s + 4);
     TEST_ASSERT(strrchr(s, 'd') == NULL);
+    TEST_ASSERT(strrchr(s, '\0') == s + 6);
     TEST_ASSERT(strrchr("", 'a') == NULL);
 }
 
