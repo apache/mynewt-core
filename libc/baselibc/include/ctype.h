@@ -59,7 +59,8 @@ __extern_inline int iscntrl(int __c)
 
 __extern_inline int isspace(int __c)
 {
-    return __c == ' ' || __c == '\n' || __c == '\t' || __c == '\r';
+    /* ' ', '\t', '\n', '\v', '\f', '\r' */
+    return __c == ' ' || ((unsigned)__c - '\t') < 5;
 }
 
 __extern_inline int isxdigit(int __c)
