@@ -33,7 +33,7 @@ repository neutral; files to skip belong in that repository's
 | File                   | Rules                                                                    |
 |------------------------|--------------------------------------------------------------------------|
 | `whitespace.py`        | no-tabs, trailing-whitespace, line-endings, eof-newline, max-blank-lines |
-| `line_length.py`       | line-length (warning over 80, error over 100), unnecessary-wrap          |
+| `line_length.py`       | line-length (warning over 80, error over 100), unnecessary-wrap, continuation-alignment |
 | `comments.py`          | no-cpp-comments, comment-placement, member-comment-alignment             |
 | `functions.py`         | return-type-placement, function-brace-newline, call-paren-spacing        |
 | `control.py`           | keyword-space, control-brace-placement, braces-required                  |

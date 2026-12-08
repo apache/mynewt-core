@@ -161,7 +161,9 @@ if (x) {                                if (x)
   one line within 80 columns are written on one line. [`unnecessary-wrap`]
 * When a statement has to be wrapped, break after a `,`, `&&` or `||` and
   align the continuation with the opening parenthesis. Put the operator at the
-  end of the line, not at the start of the next one. [`operator-at-line-end`]
+  end of the line, not at the start of the next one. If the `(` ends its
+  line, indent the continuation lines one level deeper instead.
+  [`continuation-alignment`], [`operator-at-line-end`]
 
 ```c
 rc = ble_gattc_write_flat(conn_handle, attr_handle, value_buffer, value_length,
@@ -352,6 +354,7 @@ x = some_long_call();    /* mynewt-format: ignore line-length */
 [`cast-spacing`]: #whitespace
 [`comma-space`]: #whitespace
 [`comment-placement`]: #comments
+[`continuation-alignment`]: #line-length-and-wrapping
 [`control-brace-placement`]: #braces-and-control-statements
 [`declarations-at-top`]: #declarations-and-types
 [`define-alignment`]: #preprocessor-and-macros
