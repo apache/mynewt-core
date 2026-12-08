@@ -132,6 +132,9 @@ TEST_CASE_SELF(memmem_test)
     TEST_ASSERT(memmem(buf, 10, "x", 1) == NULL);
     TEST_ASSERT(memmem(buf, 2, "aab", 3) == NULL);
     TEST_ASSERT(memmem(buf, 10, "d", 1) == buf + 9);
+    /* Empty needle matches at the beginning */
+    TEST_ASSERT(memmem(buf, 10, "", 0) == buf);
+    TEST_ASSERT(memmem(buf, 0, "", 0) == buf);
     TEST_ASSERT(memmem(buf, 0, "a", 1) == NULL);
 }
 

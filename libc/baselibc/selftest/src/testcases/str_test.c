@@ -151,7 +151,9 @@ TEST_CASE_SELF(strstr_test)
     TEST_ASSERT(strstr(s, "abc") == s + 3);
     TEST_ASSERT(strstr(s, "abcd") == s + 6);
     TEST_ASSERT(strstr(s, "abcde") == NULL);
+    TEST_ASSERT(strstr(s, "") == s);
     TEST_ASSERT(strstr("", "a") == NULL);
+    TEST_ASSERT(strstr("", "") != NULL);
 }
 
 TEST_CASE_SELF(strspn_test)
