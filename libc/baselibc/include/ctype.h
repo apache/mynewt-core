@@ -54,7 +54,7 @@ __extern_inline int isblank(int __c)
 
 __extern_inline int iscntrl(int __c)
 {
-    return __c < 0x20;
+    return (unsigned)__c < 0x20 || __c == 0x7f;
 }
 
 __extern_inline int isspace(int __c)
