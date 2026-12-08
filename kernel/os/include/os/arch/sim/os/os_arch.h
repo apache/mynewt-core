@@ -32,7 +32,11 @@ typedef unsigned int os_sr_t;
 /* Stack element */
 typedef unsigned int os_stack_t;
 
+#if __SIZEOF_POINTER__ == 8
+#define OS_ALIGNMENT (8)
+#else
 #define OS_ALIGNMENT (4)
+#endif
 #define OS_STACK_ALIGNMENT (16)
 
 /* Stack sizes for common OS tasks */
