@@ -43,6 +43,7 @@ TEST_CASE_SELF(ctype_test)
         int lower = in_set(c, LOWER);
         int digit = in_set(c, DIGIT);
         int punct = in_set(c, PUNCT);
+        int space = c == ' ' || (c >= '\t' && c <= '\r');
 
         TEST_ASSERT(!!isupper(c) == upper);
         TEST_ASSERT(!!islower(c) == lower);
@@ -51,6 +52,7 @@ TEST_CASE_SELF(ctype_test)
         TEST_ASSERT(!!isalnum(c) == (upper || lower || digit));
         TEST_ASSERT(!!isxdigit(c) == (digit || in_set(c, "abcdefABCDEF")));
         TEST_ASSERT(!!ispunct(c) == punct);
+        TEST_ASSERT(!!isspace(c) == space);
         TEST_ASSERT(!!isblank(c) == (c == ' ' || c == '\t'));
         TEST_ASSERT(!!isprint(c) == (c >= 0x20 && c < 0x7f));
         TEST_ASSERT(!!isgraph(c) == (c > 0x20 && c < 0x7f));
