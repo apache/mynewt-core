@@ -171,7 +171,7 @@ struct os_mempool *os_mempool_get(const char *mempool_name,
  * the memory pool.
  */
 #if MYNEWT_VAL(OS_MEMPOOL_GUARD)
-/** Leave extra 4 bytes of guard area at the end. */
+/** Leave an extra os_membuf_t of guard area at the end. */
 #define OS_MEMPOOL_BLOCK_SZ(sz) ((sz) + sizeof(os_membuf_t))
 #else
 /** Size of a memory pool block. */
