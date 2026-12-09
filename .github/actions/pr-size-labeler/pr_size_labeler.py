@@ -91,15 +91,16 @@ def update_label(number):
 
     labels = gh("api", f"{issue}/labels", "--jq", ".[].name").splitlines()
 
+    # Label names are case insensitive, repository may use e.g. size/XS
     # Any label change updates pull request, so change only what's needed
-    if label not in labels:
+    if label not in [l.lower() for l in labels]:
         gh("api", "-X", "POST", f"{issue}/labels", "-f", f"labels[]={label}")
         print(f"#{number}: added '{label}' label")
 
     other_labels = {l for l, _ in SIZE_LABELS} | {XL_LABEL}
     other_labels.discard(label)
     for old in labels:
-        if old in other_labels:
+        if old.lower() in other_labels:
             gh("api", "-X", "DELETE",
                f"{issue}/labels/{quote(old, safe='')}")
             print(f"#{number}: removed '{old}' label")
