@@ -17,25 +17,27 @@
 # under the License.
 #
 
-name: "Pull Request Size Labeler"
-on:
-  - pull_request_target
+name: Pull request size labeler
+description: >
+  Set size/xs, size/s, size/m, size/l or size/xl label on pull requests
+  based on number of changed lines, not counting files deleted by pull
+  request. Labels pull requests given by number, so it can be used from
+  scheduled workflow, and runs also on ubuntu-slim. Requires
+  pull-requests: write permission.
 
-jobs:
-  labeler:
-    permissions:
-      contents: read
-      pull-requests: write
-      issues: write
-    # pr-size-labeler is Docker action which is not supported by
-    # ubuntu-slim runner
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - name: Assign labels based on the PR's size
-        uses: codelytv/pr-size-labeler@19c335e7695ba922de938806dd129f0a9b992644 # v1.12.0
-        with:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ignore_file_deletions: true
-          # Label only, don't comment on XL pull requests
-          message_if_xl: ''
+inputs:
+  pr-number:
+    description: Newline separated list of pull request numbers
+    required: true
+  token:
+    description: Token used for GitHub API
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        PR_NUMBERS: ${{ inputs.pr-number }}
+      run: python3 "$GITHUB_ACTION_PATH/pr_size_labeler.py" $PR_NUMBERS
