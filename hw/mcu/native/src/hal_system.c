@@ -28,7 +28,7 @@
 #include "mcu/mcu_sim.h"
 #include "hal_native_priv.h"
 
-#if MYNEWT_VAL_CHOICE(BLE_SOCK_TYPE, linux_blue)
+#if MYNEWT_PKG_apache_mynewt_nimble__nimble_transport_socket
 void ble_hci_sock_set_device(int dev);
 #endif
 
@@ -58,13 +58,15 @@ usage(char *progname, int rc)
 {
     const char msg1[] = "Usage: ";
     const char msg2[] =
-      "\n [-f flash_file][-u uart_log_file][--uart0 <file>][--uart1 <file>] [--hci <index>]\n"
+      "\n [-f flash_file][-u uart_log_file][--uart0 <file>][--uart1 <file>] [--hci <index|port>]\n"
       "     -f flash_file tells where binary flash file is located. It gets\n"
       "        created if it doesn't already exist.\n"
       "     -i hw_id sets system hardware id.\n"
       "     -u uart_log_file puts all UART data exchanges into a logfile.\n"
       "     -uart0 uart0_file connects UART0 to character device uart0_file.\n"
-      "     -uart1 uart1_file connects UART1 to character device uart1_file.\n";
+      "     -uart1 uart1_file connects UART1 to character device uart1_file.\n"
+      "     -hci index|port sets the HCI device index (linux_blue) or the TCP\n"
+      "        port (linux_tcp) of the BLE socket transport.\n";
 
     write(2, msg1, strlen(msg1));
     write(2, progname, strlen(progname));
@@ -77,6 +79,10 @@ mcu_sim_parse_args(int argc, char **argv)
 {
     int ch;
     char *progname;
+#if MYNEWT_PKG_apache_mynewt_nimble__nimble_transport_socket
+    char *end;
+    long hci;
+#endif
     struct option options[] = {
         { "flash",      required_argument,      0, 'f' },
         { "uart_log",   required_argument,      0, 'u' },
@@ -132,8 +138,12 @@ mcu_sim_parse_args(int argc, char **argv)
                 hal_bsp_set_hw_id((uint8_t *)optarg, strlen(optarg));
                 break;
             case 6:
-#if MYNEWT_VAL_CHOICE(BLE_SOCK_TYPE, linux_blue)
-                ble_hci_sock_set_device(atoi(optarg));
+#if MYNEWT_PKG_apache_mynewt_nimble__nimble_transport_socket
+                hci = strtol(optarg, &end, 10);
+                if (*optarg == '\0' || *end != '\0' || hci < 0 || hci > 65535) {
+                    usage(progname, -1);
+                }
+                ble_hci_sock_set_device(hci);
 #endif
                 break;
             default:
