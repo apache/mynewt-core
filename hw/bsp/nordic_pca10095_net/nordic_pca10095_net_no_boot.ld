@@ -19,7 +19,7 @@ OUTPUT_FORMAT ("elf32-littlearm", "elf32-bigarm", "elf32-littlearm")
 
 MEMORY
 {
-  FLASH (rx) : ORIGIN = 0x010000000, LENGTH = 0x40000
+  FLASH (rx) : ORIGIN = 0x01000000, LENGTH = 0x40000
   RAM (rwx) : ORIGIN = 0x21000000, LENGTH = 0x10000
 }
 
