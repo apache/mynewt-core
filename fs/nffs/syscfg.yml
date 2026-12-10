@@ -19,11 +19,14 @@
 syscfg.defs:
     NFFS: 1
     NFFS_FLASH_AREA:
-        description: 'Flash area to use for NFFS.'
+        description: >
+            Flash area to use for NFFS.  NFFS is deprecated and will be
+            removed in a future release; use fs/littlefs instead.
         type: flash_owner
         value:
         restrictions:
             - $notnull
+        deprecated: 1
 
     NFFS_DETECT_FAIL:
         description: 'Controls behaviour when encountering corrupt NFFS area.'
