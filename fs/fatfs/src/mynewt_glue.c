@@ -464,9 +464,20 @@ fatfs_dirent_name(const struct fs_dirent *fs_dirent, size_t max_len,
     size_t out_len;
 
     assert(fs_dirent != NULL);
+    if (fs_dirent == NULL || out_name == NULL || out_name_len == NULL) {
+        return FS_EINVAL;
+    }
+
+    if (max_len == 0) {
+        *out_name_len = 0;
+        return FS_EOK;
+    }
+
     filinfo = &(((struct fatfs_dirent *)fs_dirent)->filinfo);
-    out_len = max_len < sizeof(filinfo->fname) ? max_len : sizeof(filinfo->fname);
+    out_len = strlen(filinfo->fname);
+    out_len = min(max_len - 1, out_len);
     memcpy(out_name, filinfo->fname, out_len);
+    out_name[out_len] = '\0';
     *out_name_len = out_len;
     return FS_EOK;
 }
