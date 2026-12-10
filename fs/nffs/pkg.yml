@@ -18,7 +18,8 @@
 #
 
 pkg.name: fs/nffs
-pkg.description: Newtron Flash File System.
+pkg.description: >
+    Newtron Flash File System. Deprecated, use fs/littlefs instead.
 pkg.author: "Apache Mynewt <dev@mynewt.apache.org>"
 pkg.homepage: "http://mynewt.apache.org/"
 pkg.keywords:

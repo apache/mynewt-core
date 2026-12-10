@@ -26,8 +26,11 @@ syscfg.defs:
             - '!CONFIG_FCB2'
             - 'CONFIG_FCB_FLASH_AREA'
     CONFIG_NFFS:
-        description: 'Config default storage is in NFFS'
+        description: >
+            Config default storage is in NFFS.  NFFS is deprecated, use
+            CONFIG_LITTLEFS instead.
         value: 0
+        deprecated: 1
         restrictions:
             - '!CONFIG_LITTLEFS'
             - '!CONFIG_FCB'
