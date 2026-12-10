@@ -832,7 +832,12 @@ littlefs_init(void)
         lfs_cfg->block_size = block_size;
         lfs_cfg->block_count = block_count;
     } else {
-        assert(lfs_cfg->block_size > MIN_BLOCK_SIZE);
+        assert(lfs_cfg->block_size >= MIN_BLOCK_SIZE);
+
+        /* Without block count use whole flash area */
+        if (lfs_cfg->block_count == 0) {
+            lfs_cfg->block_count = fa->fa_size / lfs_cfg->block_size;
+        }
         assert(lfs_cfg->block_count > 0);
     }
 
