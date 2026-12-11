@@ -1,6 +1,12 @@
 Newtron Flash Filesystem (nffs)
 ===============================
 
+.. warning::
+
+   nffs is deprecated and will be removed in a future release. New
+   designs should use littlefs (``fs/littlefs``); for config storage
+   use ``CONFIG_LITTLEFS`` or ``CONFIG_FCB`` instead of ``CONFIG_NFFS``.
+
 Mynewt includes the Newtron Flash File System (nffs). This file system
 is designed with two priorities that makes it suitable for embedded use:
 
