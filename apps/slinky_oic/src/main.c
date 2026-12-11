@@ -23,6 +23,7 @@
 #include <hal/hal_flash.h>
 #include <console/console.h>
 #include <log/log.h>
+#include <modlog/modlog.h>
 #include <stats/stats.h>
 #include <config/config.h>
 #if MYNEWT_VAL(SPLIT_LOADER)
@@ -52,7 +53,9 @@ static volatile int g_task1_loops;
 #define TASK2_STACK_SIZE    OS_STACK_ALIGN(64)
 static struct os_task task2;
 
-static struct log my_log;
+/* cbmem log for default module, registered by log_init() and modlog_init() */
+LOG_REGISTER_CBMEM(my_log, "log", MAX_CBMEM_BUF, LOG_SYSLEVEL);
+MODLOG_REGISTER(my_log_dflt, LOG_MODULE_DEFAULT, &my_log, LOG_LEVEL_DEBUG);
 
 static volatile int g_task2_loops;
 
@@ -89,8 +92,6 @@ static struct conf_handler test_conf_handler = {
 static uint8_t test8;
 static uint8_t test8_shadow;
 static char test_str[32];
-static uint8_t cbmem_buf[MAX_CBMEM_BUF];
-static struct cbmem cbmem;
 
 static char *
 test_conf_get(int argc, char **argv, char *buf, int max_len)
@@ -259,13 +260,6 @@ mynewt_main(int argc, char **argv)
     sysinit();
 
     rc = conf_register(&test_conf_handler);
-    assert(rc == 0);
-
-    cbmem_init(&cbmem, cbmem_buf, MAX_CBMEM_BUF);
-    log_register("log", &my_log, &log_cbmem_handler, &cbmem, LOG_SYSLEVEL);
-
-    /* Point the default module at the cbmem log just registered. */
-    rc = modlog_register(LOG_MODULE_DEFAULT, &my_log, LOG_LEVEL_DEBUG, NULL);
     assert(rc == 0);
 
     stats_init(STATS_HDR(g_stats_gpio_toggle),
