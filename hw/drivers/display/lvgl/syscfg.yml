@@ -49,6 +49,9 @@ syscfg.defs:
     LVGL_FT6X36:
         description: Enable FT6X36 touchscreen driver.
         value:
+    LVGL_GT911:
+        description: Enable GT911 touchscreen driver.
+        value:
     LVGL_CST816S:
         description: Enable CST816S touchscreen driver.
         value:
