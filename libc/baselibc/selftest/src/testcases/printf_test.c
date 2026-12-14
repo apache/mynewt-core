@@ -76,6 +76,60 @@ TEST_CASE_SELF(printf_str_test)
     CHECK_FMT("a b", "a %s", "b");
 }
 
+TEST_CASE_SELF(printf_prec_test)
+{
+    static const char unterminated[3] = { 'a', 'b', 'c' };
+    char long_str[301];
+    char buf[8];
+    int rc;
+
+    /* Strings: at most precision characters, need not be terminated */
+    CHECK_FMT("ab", "%.2s", "abcdef");
+    CHECK_FMT("abc", "%.*s", 3, unterminated);
+    CHECK_FMT("abc", "%.5s", "abc");
+    CHECK_FMT("", "%.0s", "abc");
+    CHECK_FMT("", "%.s", "abc");
+    CHECK_FMT("   ab|ab   |", "%5.2s|%-5.2s|", "abc", "abc");
+    /* Negative precision is taken as if it was not specified */
+    CHECK_FMT("abcdef", "%.*s", -1, "abcdef");
+    /* Arguments after precision are taken correctly */
+    CHECK_FMT("ab-7", "%.*s-%d", 2, "abc", 7);
+
+    /* Precision is limited to 255 */
+    memset(long_str, 'a', sizeof(long_str) - 1);
+    long_str[sizeof(long_str) - 1] = '\0';
+    rc = snprintf(buf, sizeof(buf), "%.255s", long_str);
+    TEST_ASSERT(rc == 255);
+    rc = snprintf(buf, sizeof(buf), "%.300s", long_str);
+    TEST_ASSERT(rc == 255);
+    rc = snprintf(buf, sizeof(buf), "%.*s", 300, long_str);
+    TEST_ASSERT(rc == 255);
+
+    /* Integers: minimum number of digits */
+    CHECK_FMT("00042", "%.5d", 42);
+    CHECK_FMT("-00042", "%.5d", -42);
+    CHECK_FMT("  00042", "%7.5d", 42);
+    CHECK_FMT("00042  |", "%-7.5d|", 42);
+    /* Zero padding flag is ignored with precision */
+    CHECK_FMT("  00042", "%07.5d", 42);
+    CHECK_FMT("12345", "%.3d", 12345);
+    CHECK_FMT("0042", "%.*u", 4, 42U);
+    CHECK_FMT("0x001f", "%#.4x", 31);
+    /* No digits for 0 with precision 0 */
+    CHECK_FMT("", "%.0d", 0);
+    CHECK_FMT("   ", "%3.0d", 0);
+
+#if MYNEWT_VAL(FLOAT_USER)
+    /* Floats: number of decimal digits */
+    CHECK_FMT("1.50", "%.2f", 1.5);
+    CHECK_FMT("-0.2", "%.1f", -0.25);
+    CHECK_FMT("2.5", "%.*f", 1, 2.5);
+    CHECK_FMT("  3.12", "%6.2f", 3.125);
+    CHECK_FMT("3", "%.0f", 3.25);
+    CHECK_FMT("1.500000", "%.6f", 1.5);
+#endif
+}
+
 TEST_CASE_SELF(printf_ptr_test)
 {
     char buf[32];

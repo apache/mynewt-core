@@ -34,6 +34,7 @@ TEST_CASE_DECL(bzero_test)
 TEST_CASE_DECL(printf_int_test)
 TEST_CASE_DECL(printf_flags_test)
 TEST_CASE_DECL(printf_str_test)
+TEST_CASE_DECL(printf_prec_test)
 TEST_CASE_DECL(printf_ptr_test)
 TEST_CASE_DECL(printf_trunc_test)
 TEST_CASE_DECL(asprintf_test)
@@ -83,6 +84,7 @@ TEST_SUITE(baselibc_test_suite)
     printf_int_test();
     printf_flags_test();
     printf_str_test();
+    printf_prec_test();
     printf_ptr_test();
     printf_trunc_test();
     asprintf_test();
