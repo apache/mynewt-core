@@ -157,27 +157,30 @@ SystemClock_Config(void)
     __HAL_RCC_PWR_CLK_ENABLE();
 
     /*
-     * The voltage scaling allows optimizing the power consumption when the
-     * device is clocked below the maximum system frequency, to update the
-     * voltage scaling value regarding system frequency refer to product
-     * datasheet.
-     */
-    __HAL_PWR_VOLTAGESCALING_CONFIG(MYNEWT_VAL(STM32_CLOCK_VOLTAGESCALING_CONFIG));
-
-    /*
      * Configure HSI as PLL source; this avoids an error reconfiguring the
      * PLL when it is already set as the system clock source.
+     * PLL is turned off here, it may still be running when application
+     * was started by bootloader, and VOS can't be changed while PLL is on.
      */
     osc_init.OscillatorType = RCC_OSCILLATORTYPE_HSI;
     osc_init.HSIState = RCC_HSI_ON;
     osc_init.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
     osc_init.PLL.PLLSource = RCC_PLLSOURCE_HSI;
-    osc_init.PLL.PLLState = RCC_PLL_NONE;
+    osc_init.PLL.PLLState = RCC_PLL_OFF;
 
     status = HAL_RCC_OscConfig(&osc_init);
     if (status != HAL_OK) {
         assert(0);
     }
+
+    /*
+     * The voltage scaling allows optimizing the power consumption when the
+     * device is clocked below the maximum system frequency, to update the
+     * voltage scaling value regarding system frequency refer to product
+     * datasheet.
+     * Write is ignored by hardware when PLL is on.
+     */
+    __HAL_PWR_VOLTAGESCALING_CONFIG(MYNEWT_VAL(STM32_CLOCK_VOLTAGESCALING_CONFIG));
 
     osc_init.OscillatorType = RCC_OSCILLATORTYPE_NONE;
 
