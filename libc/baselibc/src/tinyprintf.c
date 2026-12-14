@@ -54,7 +54,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  * based on tinyprintf code by Kustaa Nyholm.
  * The formats supported by this implementation are:
  *     'd' 'u' 'c' 's' 'x' 'X' 'p'.
- * Zero padding and field width are also supported.
+ * Zero padding, field width and precision are also supported.
  * If the library is compiled with 'PRINTF_SUPPORT_LONG' defined then the
  * long specifier is also supported.
  * Otherwise it is ignored, so on 32 bit platforms there is no point to use
@@ -70,12 +70,15 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 struct param {
     unsigned char width; /**< field width */
+    unsigned char prec;          /**< precision, if prec_set */
     char lz;            /**< Leading zeros */
     unsigned char sign:1;        /**<  The sign to display (if any) */
     unsigned char alt:1;         /**<  alternate form */
     unsigned char uc:1;          /**<  Upper case (for base16 only) */
     unsigned char left:1;        /**<  Force text to left (padding on right) */
     unsigned char hh:2;          /**<  Short value */
+    unsigned char str:1;         /**<  Buffer is a string, not a number */
+    unsigned char prec_set:1;    /**<  Precision was specified */
     char base;  /**<  number base (e.g.: 8, 10, 16) */
     char *bf;           /**<  Buffer to output */
 };
@@ -160,14 +163,34 @@ static int putf(FILE *putp, char c)
 static unsigned putchw(FILE *putp, struct param *p)
 {
     unsigned written = 0;
-    char ch;
     int n = p->width;
+    int len = 0;
+    int zeros = 0;
+    char lz = p->lz;
     char *bf = p->bf;
 
-    /* Number of filling characters */
-    while (*bf++ && n > 0) {
-        n--;
+    /* Number of characters of the buffer to print. Precision limits the
+     * number of characters of a string.
+     */
+    while (bf[len] && (!p->str || !p->prec_set || len < p->prec)) {
+        len++;
     }
+
+    /* Precision is the minimum number of digits of a number, zero padding
+     * flag is ignored then. No digits are printed for 0 with precision 0.
+     */
+    if (!p->str && p->prec_set) {
+        lz = 0;
+        if (p->prec == 0 && bf[0] == '0' && bf[1] == '\0') {
+            len = 0;
+        }
+        if (p->prec > len) {
+            zeros = p->prec - len;
+        }
+    }
+
+    /* Number of filling characters */
+    n -= len + zeros;
     if (p->sign) {
         n--;
     }
@@ -178,7 +201,7 @@ static unsigned putchw(FILE *putp, struct param *p)
     }
 
     /* Unless left-aligned, fill with space, before alternate or sign */
-    if (!p->lz && !p->left) {
+    if (!lz && !p->left) {
         while (n-- > 0) {
             written += putf(putp, ' ');
         }
@@ -198,16 +221,20 @@ static unsigned putchw(FILE *putp, struct param *p)
     }
 
     /* Fill with zeros, after alternate or sign */
-    if (p->lz) {
+    if (lz) {
         while (n-- > 0) {
             written += putf(putp, '0');
         }
     }
 
+    /* Zeros required by precision */
+    while (zeros-- > 0) {
+        written += putf(putp, '0');
+    }
+
     /* Put actual buffer */
-    bf = p->bf;
-    while ((ch = *bf++)) {
-        written += putf(putp, ch);
+    while (len-- > 0) {
+        written += putf(putp, *bf++);
     }
 
     /* If left-aligned, pad the end with spaces. */
@@ -267,6 +294,8 @@ static size_t tfp_format(FILE *putp, const char *fmt, va_list va)
 #if MYNEWT_VAL(FLOAT_USER)
     double d;
     int n;
+    int dec;
+    int mult;
 #endif
     int i;
 
@@ -290,6 +319,9 @@ static size_t tfp_format(FILE *putp, const char *fmt, va_list va)
             p.left = 0;
             p.uc = 0;
             p.hh = 0;
+            p.str = 0;
+            p.prec_set = 0;
+            p.prec = 0;
             lng = 0;
 
             /* Flags */
@@ -325,6 +357,32 @@ static size_t tfp_format(FILE *putp, const char *fmt, va_list va)
             } else if (ch >= '0' && ch <= '9') {
                 ch = a2i(ch, &fmt, 10, &(p.width));
             }
+
+            /* Precision, negative one is taken as if it was not specified.
+             * Precision larger than UCHAR_MAX is limited to UCHAR_MAX.
+             */
+            if (ch == '.') {
+                ch = *(fmt++);
+                p.prec_set = 1;
+                i = 0;
+                if (ch == '*') {
+                    i = intarg(0, 1, &va_to_pass);
+                    if (i < 0) {
+                        p.prec_set = 0;
+                        i = 0;
+                    }
+                    ch = *(fmt++);
+                } else {
+                    while (ch >= '0' && ch <= '9') {
+                        if (i <= UCHAR_MAX) {
+                            i = i * 10 + (ch - '0');
+                        }
+                        ch = *(fmt++);
+                    }
+                }
+                p.prec = i > UCHAR_MAX ? UCHAR_MAX : i;
+            }
+
             if (ch == 'l') {
                 ch = *(fmt++);
                 lng = 1;
@@ -388,6 +446,7 @@ static size_t tfp_format(FILE *putp, const char *fmt, va_list va)
                 break;
             case 's':
                 p.bf = va_arg(va_to_pass, char *);
+                p.str = 1;
                 written += putchw(putp, &p);
                 p.bf = bf;
                 break;
@@ -395,6 +454,12 @@ static size_t tfp_format(FILE *putp, const char *fmt, va_list va)
             case 'f':
                 p.base = 10;
                 d = va_arg(va_to_pass, double);
+                /* Precision is the number of decimal digits, 3 if not
+                 * specified, at most 9. Integer parts are printed without
+                 * precision.
+                 */
+                dec = !p.prec_set ? 3 : (p.prec > 9 ? 9 : p.prec);
+                p.prec_set = 0;
                 /* Convert to an int to get the integer part of the number. */
                 n = d;
                 /* Convert to ascii */
@@ -409,25 +474,30 @@ static size_t tfp_format(FILE *putp, const char *fmt, va_list va)
                 /* Ignore left align for integer part */
                 p.left = 0;
                 /* Subtract width for decimal part and decimal point */
-                if (p.width >= 4) {
-                    p.width -= 4;
+                if (p.width >= dec + (dec > 0)) {
+                    p.width -= dec + (dec > 0);
                 } else {
                     p.width = 0;
                 }
                 /* Write integer part to console */
                 written += putchw(putp, &p);
-                /* Take the decimal part and multiply by 1000 */
-                n = (d - n) * 1000;
+                if (dec == 0) {
+                    break;
+                }
+                /* Take the decimal part and multiply by 10^dec */
+                for (mult = 1, i = 0; i < dec; i++) {
+                    mult *= 10;
+                }
+                n = (d - n) * mult;
                 /* Convert to ascii */
                 i2a(n, &p);
-                /* Set the leading zeros for the next integer output to 3 */
-                p.lz = 3;
-                /* Always use the same decimal width */
-                p.width = 3;
+                /* Zero pad the decimal part to dec digits */
+                p.lz = 1;
+                p.width = dec;
                 /* Ignore sign for decimal part*/
                 p.sign = 0;
                 /* Output a decimal point */
-                putf(putp, '.');
+                written += putf(putp, '.');
                 /* Output the decimal part. */
                 written += putchw(putp, &p);
                 break;
