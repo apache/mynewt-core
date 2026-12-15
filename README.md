@@ -185,46 +185,10 @@ community that develops and deploys it.  The process of releasing an operating
 system for microcontrollers is never done: and we welcome your contributions
 to that effort.
 
-More information can be found at the Community section of the Apache Mynewt
-website, located [here](https://mynewt.apache.org/community).
-
-## Pull Requests
-
-Apache Mynewt welcomes pull request via Github.  Discussions are done on Github,
-but depending on the topic, can also be relayed to the official Apache Mynewt
-developer mailing list dev@mynewt.apache.org.
-
-If you are suggesting a new feature, please email the developer list directly,
-with a description of the feature you are planning to work on.
-
-We do not merge pull requests directly on Github, all PRs will be pulled and
-pushed through https://git.apache.org/.
-
-## Filing Bugs
-
-Bugs can be filed on the
-[Apache Mynewt Issues](https://github.com/apache/mynewt-core/issues).
-Please label the issue as a "Bug".
-
-Where possible, please include a self-contained reproduction case!
-
-## Feature Requests
-
-Feature requests should also be filed on the
-[Apache Mynewt Bug Tracker](https://github.com/apache/mynewt-core/issues).
-Please label the issue as a "Feature" or "Enhancement" depending on the scope.
-
-## Writing Tests
-
-We love getting newt tests!  Apache Mynewt is a huge undertaking, and improving
-code coverage is a win for every Apache Mynewt user.
-
-## Writing Documentation
-
-Contributing to documentation (in addition to writing tests), is a great way
-to get involved with the Apache Mynewt project.
-
-The Mynewt core OS documentation is found in [/docs](/docs).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to send changes, write commit
+messages and report bugs, and [CODING_STANDARDS.md](CODING_STANDARDS.md) for
+the coding style. More information can be found at the Community section of
+the Apache Mynewt website, located [here](https://mynewt.apache.org/community).
 
 # License
 
