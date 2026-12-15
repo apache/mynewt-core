@@ -23,3 +23,6 @@
 # subsystem    path(s) it stands for
 ci             .github
 mynewt-format  tools/mynewt_style tools/mynewt-format.py .mynewt-format
+docs           docs README.md CODING_STANDARDS.md CONTRIBUTING.md AGENTS.md SECURITY.md THREAT_MODEL.md RELEASE_NOTES.md
+lvgl           hw/drivers/display
+all            apps boot compiler crypto encoding fs hw kernel libc mgmt net sys test time util
