@@ -36,6 +36,7 @@
 #include <setjmp.h>
 #include <signal.h>
 #include <sys/time.h>
+#include <time.h>
 #include <assert.h>
 #include "sim/sim.h"
 #include "sim_priv.h"
@@ -81,6 +82,19 @@ sim_switch_tasks(void)
     sim_longjmp(sf->sf_jb, 1);
 }
 
+static void
+sim_time_get(struct timeval *tv)
+{
+    struct timespec ts;
+    int rc;
+
+    rc = clock_gettime(CLOCK_MONOTONIC, &ts);
+    assert(rc == 0);
+
+    tv->tv_sec = ts.tv_sec;
+    tv->tv_usec = ts.tv_nsec / 1000;
+}
+
 void
 sim_tick(void)
 {
@@ -93,11 +107,11 @@ sim_tick(void)
     OS_ASSERT_CRITICAL();
 
     if (!time_inited) {
-        gettimeofday(&time_last, NULL);
+        sim_time_get(&time_last);
         time_inited = 1;
     }
 
-    gettimeofday(&time_now, NULL);
+    sim_time_get(&time_now);
     if (timercmp(&time_now, &time_last, <)) {
         /*
          * System time going backwards.
