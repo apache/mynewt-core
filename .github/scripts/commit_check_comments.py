@@ -46,8 +46,8 @@ MAX_COMMITS = 50
 MAX_PROBLEMS = 10
 
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
-GUIDE_URL = ("https://cwiki.apache.org/confluence/display/MYNEWT/"
-             "Contributing+to+Apache+Mynewt")
+GUIDE_URL = ("https://github.com/apache/mynewt-core/blob/master/"
+             "CONTRIBUTING.md#commit-messages")
 
 
 def read_results(path):
