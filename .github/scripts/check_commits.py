@@ -30,9 +30,11 @@ style:
     Signed-off-by: Name <email>
     Assisted-by: Tool (model)
 
-Subsystem names part of the code the commit changes. Each of its '/'
-separated parts must be a directory or file name of a path changed by the
-commit, e.g. 'hw/mcu/nordic' for hw/mcu/nordic/nrf52xxx/src/hal_gpio.c.
+Subsystem names part of the code the commit changes. Each of its first
+two '/' separated parts must be a directory or file name of a path changed
+by the commit, e.g. 'hw/mcu' of 'hw/mcu/nordic' for
+hw/mcu/nordic/nrf52xxx/src/hal_gpio.c. Deeper parts are not checked, so
+that e.g. 'hw/mcu/stm32f4' can be used for hw/mcu/stm/stm32f4xx.
 Names that are not paths (e.g. 'ci' for .github) are listed in subsystems
 file:
 
@@ -58,6 +60,8 @@ import subprocess
 import sys
 
 MAX_LEN = 72
+# Subsystem parts checked against changed paths
+SUBSYS_DEPTH = 2
 
 SUBJECT_RE = re.compile(r"^(?P<subsys>[^\s:]+): (?P<msg>.*)$")
 SUBSYS_RE = re.compile(r"^[A-Za-z0-9_.+-]+(/[A-Za-z0-9_.+-]+)*$")
@@ -120,8 +124,8 @@ def check_subsystem(subsys, files, aliases):
         return None
 
     # Subsystem itself, or with its longest aliased part replaced
-    candidates = [subsys]
-    parts = subsys.split("/")
+    parts = subsys.split("/")[:SUBSYS_DEPTH]
+    candidates = ["/".join(parts)]
     for i in range(len(parts), 0, -1):
         alias = "/".join(parts[:i])
         if alias in aliases:
