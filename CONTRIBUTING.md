@@ -106,10 +106,10 @@ Signed-off-by: Name <email>
   imperative mood ("Fix", not "Fixed" or "Fixes") and does not end with a
   period.
 * **Subsystem** names the part of the code that is changed. It is a path:
-  each of its `/` separated parts must be a directory or file name of a file
-  changed by the commit, e.g. `hw/mcu/nordic` for
-  `hw/mcu/nordic/nrf52xxx/src/hal_gpio.c`. Names that are not paths (e.g.
-  `ci` for `.github`) are listed in
+  its first two `/` separated parts must be directory or file names of files
+  changed by the commit, deeper parts are not checked, e.g. `hw/mcu/stm32f4`
+  for `hw/mcu/stm/stm32f4xx/src/clock_stm32f4xx.c`. Names that are not paths
+  (e.g. `ci` for `.github`, `docs`, `all`) are listed in
   [`.github/commit-subsystems`](.github/commit-subsystems).
 * **Body** is required and separated from the subject by an empty line. It
   explains what and why rather than how: the diff shows how. Lines are at most
