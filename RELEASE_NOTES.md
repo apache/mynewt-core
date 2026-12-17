@@ -1,6 +1,6 @@
 # RELEASE NOTES
 
-10 July 2026 - Apache Mynewt v1.15.0
+17 December 2026 - Apache Mynewt v1.16.0
 
 Apache Mynewt is an open-source operating system for tiny embedded devices.
 Its goal is to make it easy to develop applications for microcontroller
