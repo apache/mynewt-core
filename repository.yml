@@ -43,6 +43,7 @@ repo.versions:
     "1.13.0": "mynewt_1_13_0_tag"
     "1.14.0": "mynewt_1_14_0_tag"
     "1.15.0": "mynewt_1_15_0_tag"
+    "1.16.0": "mynewt_1_16_0_tag"
 
     "0-latest": "1.15.0"
     "1-latest": "1.15.0"
@@ -66,6 +67,7 @@ repo.versions:
     "1.13-latest": "1.13.0"
     "1.14-latest": "1.14.0"
     "1.15-latest": "1.15.0"
+    "1.16-latest": "1.16.0"
 
 repo.newt_compatibility:
     # Allow all versions for 0.0.0.  This is a workaround to prevent a warning
@@ -87,6 +89,9 @@ repo.newt_compatibility:
     # Core 1.13.0+ requires newt 1.13.0+ (feature: modlog module name generation)
     # Core 1.14.0+ requires newt 1.14.0+ (feature: whole_archive)
     # Core 1.15.0+ requires newt 1.15.0+ (feature: SDK private includes)
+    # Core 1.16.0+ requires newt 1.16.0+ (feature: syscfg values without parentheses)
+    1.16.0:
+        1.16.0: good
     1.15.0:
         1.15.0: good
     1.14.0:
@@ -140,6 +145,7 @@ repo.deps:
             mynewt_1_13_0_tag: 1.8.0
             mynewt_1_14_0_tag: 1.9.0
             mynewt_1_15_0_tag: 1.10.0
+            mynewt_1_16_0_tag: 1.11.0
 
     mcuboot:
         type: github
@@ -157,6 +163,7 @@ repo.deps:
             mynewt_1_13_0_tag: 2.1.0
             mynewt_1_14_0_tag: 2.1.0
             mynewt_1_15_0_tag: 2.1.0
+            mynewt_1_16_0_tag: 2.5.0
 
     apache-mynewt-mcumgr:
         type: github
