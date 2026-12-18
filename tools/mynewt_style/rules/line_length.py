@@ -195,3 +195,134 @@ class UnnecessaryWrap(Rule):
             eol = "\r" if lines[ln1 - 1].endswith("\r") else ""
             lines[ln0 - 1:ln1] = [joined + eol]
         return "\n".join(lines)
+
+
+def _open_parens_per_line(ctx: FileContext):
+    """
+    For every 1-based line, the offset of the innermost '(' still open at its
+    start, or None. Only parentheses count: a line inside '[' or '{' (after
+    the last open '(') maps to None. Preprocessor lines are blanked in
+    code_nopp, so macros never contribute.
+    """
+    code = ctx.code_nopp
+    stack = []
+    out = [None, None]  # index 0 unused, line 1 starts with nothing open
+    for i, c in enumerate(code):
+        if c in "([{":
+            stack.append(i)
+        elif c in ")]}":
+            if stack:
+                stack.pop()
+        elif c == "\n":
+            top = stack[-1] if stack else None
+            out.append(top if top is not None and code[top] == "(" else None)
+    return out
+
+
+# A line after one of these starts a new argument or operand.
+_ARGUMENT_BREAKS = (",", "&&", "||", "(")
+
+
+@register_rule
+class ContinuationAlignment(Rule):
+    name = "continuation-alignment"
+    category = "layout"
+    summary = "Wrapped arguments and conditions are aligned with the opening parenthesis."
+    explanation = """
+        CODING_STANDARDS.md: "When a statement has to be wrapped, break after
+        a ',', '&&' or '||' and align the continuation with the opening
+        parenthesis."
+
+            Good:  rc = ble_foo(conn_handle, attr_handle,
+                                value, len);
+            Bad:   rc = ble_foo(conn_handle, attr_handle,
+                       value, len);
+
+        If the '(' ends its line, the continuation lines use a hanging
+        indent: deeper than the line of the '(' and all at the same column.
+
+            rc = ble_foo(
+                conn_handle, attr_handle, value, len);
+
+        Only lines that start a new argument or operand are checked: the
+        line above ends with ',', '&&', '||' or the '(' itself. A line that
+        continues one expression (after '?', '|', '+', a string literal, ...)
+        may be aligned however reads best. Lines starting with ')', lines
+        ending with '{' (compound literal arguments), lines inside '[' or
+        '{' initializers and macro bodies are not checked either.
+
+        The fix re-indents the line, unless that would exceed
+        settings.max_line_length.
+    """
+    fixable = True
+
+    def _offenders(self, ctx: FileContext):
+        """Yield (line, current indent, expected indent, hanging)."""
+        opens = _open_parens_per_line(ctx)
+        code_lines = ctx.code_nopp.split("\n")
+        hanging = {}  # '(' offset -> indent of its first continuation line
+        for ln in range(2, len(ctx.lines) + 1):
+            o = opens[ln] if ln < len(opens) else None
+            if o is None:
+                continue
+            raw = ctx.lines[ln - 1]
+            code = code_lines[ln - 1]
+            stripped = code.lstrip(" ")
+            if not stripped.strip() or "\t" in raw:
+                continue  # blank, comment only, or tabs (no-tabs goes first)
+            indent = len(code) - len(stripped)
+            o_ln, o_col = ctx.line_col(o)
+            if "\t" in ctx.lines[o_ln - 1]:
+                continue
+            if any(n in ctx.pp_lines for n in range(o_ln, ln)):
+                continue  # #if inside the list: parentheses may not balance
+            if stripped.startswith(")"):
+                continue
+            if stripped.rstrip().endswith("{"):
+                close = find_matching(ctx.code_nopp, o)
+                if close is None or close > ctx.offset(ln) + len(code):
+                    continue  # compound literal argument, not a block brace
+            prev = next(code_lines[n - 1].rstrip() for n in range(ln - 1, o_ln - 1, -1)
+                        if code_lines[n - 1].strip())
+            if not prev.endswith(_ARGUMENT_BREAKS):
+                continue  # continues an expression, not a new argument
+            if prev.lstrip().startswith("}"):
+                continue  # follows a compound literal argument, laid out with it
+            after = code_lines[o_ln - 1][o_col + 1:]
+            if after.strip():
+                expected = o_col + 1 + len(after) - len(after.lstrip(" "))
+            else:
+                if o not in hanging:
+                    o_indent = len(code_lines[o_ln - 1]) - len(code_lines[o_ln - 1].lstrip(" "))
+                    if indent <= o_indent:
+                        yield ln, indent, o_indent + int(ctx.settings["indent_width"]), True
+                        continue
+                    hanging[o] = indent
+                expected = hanging[o]
+            if indent != expected:
+                yield ln, indent, expected, not after.strip()
+
+    def check(self, ctx: FileContext):
+        max_len = int(ctx.settings["max_line_length"])
+        out = []
+        for ln, indent, expected, hanging in self._offenders(ctx):
+            how = "hanging indent" if hanging else "aligned with the opening parenthesis"
+            new_len = len(ctx.lines[ln - 1].rstrip("\r")) - indent + expected
+            out.append(self.violation(
+                ctx, ln, indent + 1,
+                f"continuation line indented to column {indent + 1}, "
+                f"expected column {expected + 1} ({how})",
+                fixable=new_len <= max_len))
+        return out
+
+    def fix(self, ctx: FileContext):
+        max_len = int(ctx.settings["max_line_length"])
+        lines = ctx.content.split("\n")
+        changed = False
+        for ln, indent, expected, _ in self._offenders(ctx):
+            line = lines[ln - 1]
+            if len(line.rstrip("\r")) - indent + expected > max_len:
+                continue
+            lines[ln - 1] = " " * expected + line[indent:]
+            changed = True
+        return "\n".join(lines) if changed else None

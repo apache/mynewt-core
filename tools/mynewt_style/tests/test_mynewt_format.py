@@ -289,6 +289,112 @@ class TestUnnecessaryWrap(RuleTestCase):
         self.assertEqual(len(fixed.splitlines()), 2)
 
 
+class TestContinuationAlignment(RuleTestCase):
+    rule_name = "continuation-alignment"
+
+    def test_misaligned_arguments(self):
+        code = src("""
+            int
+            f(void)
+            {
+                printf("ticks=%lu, phase=%lu us, actual=%lu us\\n",
+            ticks, phase_us, act_us);
+                rc = ble_foo(conn_handle, attr_handle,
+                        value, len);
+                if (ble_foo_is_ready() &&
+                        conn_handle != 0) {
+                }
+            }
+            static int
+            ble_baz(int a,
+                int b)
+            {
+            }
+        """)
+        self.assertViolations(code, [5, 7, 9, 14])
+        self.assertFix(code, src("""
+            int
+            f(void)
+            {
+                printf("ticks=%lu, phase=%lu us, actual=%lu us\\n",
+                       ticks, phase_us, act_us);
+                rc = ble_foo(conn_handle, attr_handle,
+                             value, len);
+                if (ble_foo_is_ready() &&
+                    conn_handle != 0) {
+                }
+            }
+            static int
+            ble_baz(int a,
+                    int b)
+            {
+            }
+        """))
+
+    def test_innermost_paren_and_hanging_indent(self):
+        code = src("""
+            int f(void)
+            {
+                rc = outer(a, inner(b,
+                                    c),
+                           d);
+                rc = ble_foo(
+                    conn_handle,
+                      len);
+                rc = ble_bar(
+                b);
+            }
+        """)
+        self.assertViolations(code, [8, 10])
+        self.assertFix(code, src("""
+            int f(void)
+            {
+                rc = outer(a, inner(b,
+                                    c),
+                           d);
+                rc = ble_foo(
+                    conn_handle,
+                    len);
+                rc = ble_bar(
+                    b);
+            }
+        """))
+
+    def test_leaves_alone(self):
+        code = src("""
+            int f(void)
+            {
+                printf("first part "
+                         "second part", x);
+                x = foo(cond ? a
+                             : b);
+                x = foo(FLAG_A |
+                    FLAG_B, c);
+                foo(a, b,
+                    (struct s[]) {
+                        { 0 },
+                    },
+                    c);
+                rc = ble_foo(conn_handle,
+                             len
+                );
+                struct s v = {
+                    .a = 1,
+                };
+            }
+            #define M(a, b) foo(a, \\
+                    b)
+        """)
+        self.assertViolations(code, [])
+
+    def test_not_fixable_over_line_limit(self):
+        code = ("    rc = " + "f" * 90 + "(a,\n"
+                "        b);\n")
+        v = check(self.rule_name, code)
+        self.assertEqual([x.line for x in v], [2])
+        self.assertFalse(v[0].fixable)
+
+
 class TestNoCppComments(RuleTestCase):
     rule_name = "no-cpp-comments"
 
