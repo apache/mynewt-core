@@ -112,6 +112,40 @@ os_time_delay(os_time_t osticks)
     }
 }
 
+static void
+delay_timer_cb(void *arg)
+{
+    os_sem_release(arg);
+}
+
+void
+os_time_delay_ms(uint32_t ms)
+{
+    struct hal_timer timer;
+    struct os_sem sem;
+    uint32_t ticks;
+    int rc;
+
+    if (ms == 0) {
+        return;
+    }
+
+    /*
+     * Round up so the ms to ticks conversion never shortens the delay.
+     * os_cputime_get32() returns the count at the start of the current tick,
+     * while real time may already be up to one tick past it, so one extra
+     * tick guarantees "at least ms" semantics.
+     */
+    ticks = ((uint64_t)ms * MYNEWT_VAL(OS_CPUTIME_FREQ) + 999) / 1000 + 1;
+
+    os_sem_init(&sem, 0);
+    os_cputime_timer_init(&timer, delay_timer_cb, &sem);
+    rc = os_cputime_timer_start(&timer, os_cputime_get32() + ticks);
+    assert(rc == 0);
+    os_sem_pend(&sem, OS_TIMEOUT_NEVER);
+
+}
+
 #else
 
 void
