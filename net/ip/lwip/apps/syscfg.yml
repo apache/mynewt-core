@@ -18,8 +18,28 @@
 
 syscfg.defs:
     LWIP_APPS_HTTPD:
-        description: 'Enable HTTPD'
+        description: >
+            Enable lwIP HTTP server (httpd), started in sysinit.
         value: 0
+    LWIP_APPS_HTTPD_PORT:
+        description: 'TCP port of HTTP server.'
+        value: 80
+    LWIP_APPS_HTTPD_SAMPLE_FILES:
+        description: >
+            Serve lwIP sample pages (index.html, 404.html, sics.gif).  Set
+            to 0 to serve only files from LWIP_APPS_HTTPD_FILES.
+        value: 1
+    LWIP_APPS_HTTPD_FILES:
+        description: >
+            Serve files registered by any package with LWIP_HTTPD_FILE() or
+            LWIP_HTTPD_STATIC_FILE() (lwip_apps/httpd_files.h), generated
+            in memory or read in parts, e.g. from file system.
+        value: 0
+    LWIP_APPS_HTTPD_SYSINIT_STAGE:
+        description: >
+            Sysinit stage for HTTP server, must be after lwIP is
+            initialized.
+        value: 1000
     LWIP_APPS_IPERF:
         description: 'Enable iperf2 server'
         value: 0
