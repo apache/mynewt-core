@@ -32,6 +32,9 @@
 - **`mynewt-format-setup.sh`**: installs the tool as a `mynewt-format`
   command, for use in other Mynewt repositories (see below).
 
+- **`release/`**: scripts for creating and signing the artifacts of an Apache
+  Mynewt release, see the [release tools README](release/README.md).
+
 mynewt-format lives only here. Other Mynewt repositories, such as
 apache-mynewt-nimble, do not carry a copy: both developers and CI use the
 tool from mynewt-core. All Mynewt repositories are checked with the options
