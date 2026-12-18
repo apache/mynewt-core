@@ -43,39 +43,104 @@ jlink_sn () {
 }
 
 #
-# FILE_NAME is the file to load
-# FLASH_OFFSET is location in the flash
-# JLINK_DEV is what we tell JLinkGDBServer this device to be
+# Flash programming method used by jlink_load, environment variables
+# override syscfg values:
+# JLINK_LOAD_METHOD
+#   restore - gdb restore command through JLinkGDBServer (default)
+#   loadbin - J-Link Commander loadbin + verifybin
+# JLINK_PIN_RESET (loadbin only)
+#   1 - start target with a pulse on nRESET pin instead of J-Link reset
+# JLINK_SPEED (loadbin only)
+#   interface speed in kHz (default 4000)
 #
-jlink_load () {
+JLINK_LOAD_METHOD=${JLINK_LOAD_METHOD:-${MYNEWT_VAL_MYNEWT_DOWNLOADER_JLINK_LOAD_METHOD:-restore}}
+JLINK_PIN_RESET=${JLINK_PIN_RESET:-${MYNEWT_VAL_MYNEWT_DOWNLOADER_JLINK_PIN_RESET:-0}}
+JLINK_SPEED=${JLINK_SPEED:-4000}
+
+#
+# Loads FILE_NAME to FLASH_OFFSET with J-Link Commander loadbin.
+# J-Link Commander exits with 0 even if commands fail, success is
+# detected from verifybin output.
+#
+jlink_loadbin () {
+    local jlink_exe=JLinkExe
+    local cmd_file=.jlink_cmds
+    local load_file
+    local args
+    local sn=${JLINK_SN:-$MYNEWT_VAL_MYNEWT_DEBUGGER_SN}
+    local out
+    local rc
+
+    if [ $WINDOWS -eq 1 ]; then
+        jlink_exe=JLink.exe
+    fi
+
+    # J-Link commands do not handle paths with spaces, use a path
+    # relative to the current directory if possible.
+    load_file=${FILE_NAME#"$(pwd)"/}
+    # loadbin needs .bin extension
+    case "$load_file" in
+        *.bin)
+            ;;
+        *)
+            load_file=$load_file.bin
+            cp "$FILE_NAME" "$load_file" || exit 1
+            ;;
+    esac
+
+    args="-device $JLINK_DEV -if ${JLINK_IF:-SWD} -speed $JLINK_SPEED"
+    args="$args -autoconnect 1 -NoGui 1"
+    if [ -n "$JLINK_TARGET_HOST" ]; then
+        args="$args -IP $JLINK_TARGET_HOST"
+    elif [ -n "$sn" ]; then
+        args="$args -USB $sn"
+    fi
+
+    echo "r" > $cmd_file
+    echo "loadbin $load_file $FLASH_OFFSET" >> $cmd_file
+    echo "verifybin $load_file $FLASH_OFFSET" >> $cmd_file
+    if [ "$JLINK_PIN_RESET" = "1" ]; then
+        echo "r0" >> $cmd_file
+        echo "sleep 100" >> $cmd_file
+        echo "r1" >> $cmd_file
+    else
+        echo "r" >> $cmd_file
+        echo "g" >> $cmd_file
+    fi
+    echo "qc" >> $cmd_file
+
+    out=`$jlink_exe $args $EXTRA_JTAG_CMD -CommandFile $cmd_file 2>&1`
+    rc=$?
+
+    rm -f $cmd_file
+    if [ "$load_file" != "${FILE_NAME#"$(pwd)"/}" ]; then
+        rm -f "$load_file"
+    fi
+
+    echo "$out"
+
+    if [ $rc -ne 0 ] || ! echo "$out" | grep -q "^Verify successful"; then
+        echo "J-Link download failed"
+        exit 1
+    fi
+
+    return 0
+}
+
+#
+# Loads FILE_NAME to FLASH_OFFSET with gdb restore command through
+# JLinkGDBServer.
+#
+jlink_gdb_restore () {
     GDB_CMD_FILE=.gdb_cmds
     GDB_OUT_FILE=.gdb_out
 
-    windows_detect
     gdb_detect
-    parse_extra_jtag_cmd $EXTRA_JTAG_CMD
-    jlink_target_cmd
     jlink_sn
 
     if [ $WINDOWS -eq 1 ]; then
         JLINK_GDB_SERVER=JLinkGDBServerCL
     fi
-    if [ -z "$FILE_NAME" ]; then
-        echo "Missing filename"
-        exit 1
-    fi
-    if [ ! -f "$FILE_NAME" ]; then
-        # tries stripping current path for readability
-        FILE=${FILE_NAME##$(pwd)/}
-        echo "Cannot find file" "$FILE"
-        exit 1
-    fi
-    if [ -z $FLASH_OFFSET ]; then
-        echo "Missing flash offset"
-        exit 1
-    fi
-
-    echo "Downloading" "$FILE_NAME" "to" $FLASH_OFFSET
 
     # XXX for some reason JLinkExe overwrites flash at offset 0 when
     # downloading somewhere in the flash. So need to figure out how to tell it
@@ -133,6 +198,47 @@ jlink_load () {
     fi
 
     return 0
+}
+
+#
+# FILE_NAME is the file to load
+# FLASH_OFFSET is location in the flash
+# JLINK_DEV is what we tell JLinkGDBServer this device to be
+#
+jlink_load () {
+    windows_detect
+    parse_extra_jtag_cmd $EXTRA_JTAG_CMD
+    jlink_target_cmd
+
+    if [ -z "$FILE_NAME" ]; then
+        echo "Missing filename"
+        exit 1
+    fi
+    if [ ! -f "$FILE_NAME" ]; then
+        # tries stripping current path for readability
+        FILE=${FILE_NAME##$(pwd)/}
+        echo "Cannot find file" "$FILE"
+        exit 1
+    fi
+    if [ -z $FLASH_OFFSET ]; then
+        echo "Missing flash offset"
+        exit 1
+    fi
+
+    echo "Downloading" "$FILE_NAME" "to" $FLASH_OFFSET
+
+    case "$JLINK_LOAD_METHOD" in
+        restore)
+            jlink_gdb_restore
+            ;;
+        loadbin)
+            jlink_loadbin
+            ;;
+        *)
+            echo "Unknown JLINK_LOAD_METHOD $JLINK_LOAD_METHOD (restore or loadbin)"
+            exit 1
+            ;;
+    esac
 }
 
 #
