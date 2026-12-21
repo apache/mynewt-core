@@ -45,8 +45,8 @@ repo.versions:
     "1.15.0": "mynewt_1_15_0_tag"
     "1.16.0": "mynewt_1_16_0_tag"
 
-    "0-latest": "1.15.0"
-    "1-latest": "1.15.0"
+    "0-latest": "1.16.0"
+    "1-latest": "1.16.0"
     "0-dev": "0.0.0"       # master
 
     "0.8-latest": "0.8.0"
