@@ -128,6 +128,14 @@ void os_time_advance(int ticks);
 void os_time_delay(os_time_t osticks);
 
 /**
+ * Puts the current task to sleep for at least the specified number of
+ * milliseconds.
+ *
+ * @param ms                    Number of milliseconds to delay.
+ */
+void os_time_delay_ms(uint32_t ms);
+
+/**
  * @defgroup OSTime_cmp_macros Helper macros for time comparisons
  * @{
  */
