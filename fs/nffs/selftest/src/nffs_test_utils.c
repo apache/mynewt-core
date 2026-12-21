@@ -145,7 +145,9 @@ nffs_test_util_assert_contents(const char *filename, const char *contents,
     rc = fs_read(file, contents_len + 1, buf, &bytes_read);
     TEST_ASSERT(rc == 0);
     TEST_ASSERT(bytes_read == contents_len);
-    TEST_ASSERT(memcmp(buf, contents, contents_len) == 0);
+    if (contents_len > 0) {
+        TEST_ASSERT(memcmp(buf, contents, contents_len) == 0);
+    }
 
     rc = fs_close(file);
     TEST_ASSERT(rc == 0);
@@ -260,7 +262,9 @@ nffs_test_util_create_file_blocks(const char *filename,
 
     offset = 0;
     for (i = 0; i < num_writes; i++) {
-        memcpy(buf + offset, blocks[i].data, blocks[i].data_len);
+        if (blocks[i].data_len > 0) {
+            memcpy(buf + offset, blocks[i].data, blocks[i].data_len);
+        }
         offset += blocks[i].data_len;
     }
     TEST_ASSERT(offset == total_len);

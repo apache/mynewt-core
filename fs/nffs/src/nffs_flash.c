@@ -164,7 +164,7 @@ uint32_t
 nffs_flash_loc(uint8_t area_idx, uint32_t area_offset)
 {
     assert(area_offset <= 0x00ffffff);
-    return area_idx << 24 | area_offset;
+    return (uint32_t)area_idx << 24 | area_offset;
 }
 
 /**
