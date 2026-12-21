@@ -47,3 +47,6 @@ end:
     ldr	    r1, [sp, #16]	/* return $sp for the callee */
     ldr     sp, [sp, #12]
     mov	    pc, r1
+
+    /* Code here does not need an executable stack */
+    .section .note.GNU-stack,"",%progbits

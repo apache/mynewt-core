@@ -49,45 +49,48 @@ CNAME(os_arch_frame_init):
 #if __SIZEOF_POINTER__ == 8
     pushq   %rbp                    /* function prologue for backtrace */
     movq    %rsp,%rbp
+    pushq   %rbx                    /* save %rbx */
 
     movq    %rsp,(%rdi) /* sf->mainsp = %rsp */
+    movq    %rdi,%rbx   /* %rbx = 'sf', sigsetjmp() preserves it and
+                         * siglongjmp() restores it */
 
     /*
      * Switch the stack so the stack pointer stored in 'sf->sf_jb' points
-     * to the task stack. This is slightly complicated because OS X wants
-     * the incoming stack pointer to be 16-byte aligned.
+     * to the task stack. The ABI requires %rsp to be 16-byte aligned at
+     * each call instruction.
      *
      * ----------------
      * sf (other fields)
      * ----------------
-     * sf (sf_jb)           0x8(%rdi)
+     * sf (sf_jb)           0x8(%rbx)
      * ----------------
-     * sf (sf_mainsp)       0x0(%rdi)
+     * sf (sf_mainsp)       0x0(%rbx)
      * ----------------
-     * alignment padding    variable (0 to 12 bytes)
+     * alignment padding    variable (0 to 8 bytes)
      * ----------------
      */
-    movq    %rdi,%rsp
+    movq    %rbx,%rsp
     andq    $0xfffffffffffffff0,%rsp  /* align %rsp on 16-byte boundary */
-    leaq    0x8(%rdi),%rax            /* %rax = &sf->sf_jb */
-    pushq   %rdi
-    movq    %rax, %rdi
-    movq    $0, %rsi
+    leaq    0x8(%rbx),%rdi            /* %rdi = &sf->sf_jb */
+    xorl    %esi,%esi                 /* savemask = 0 */
     call    CNAME(sigsetjmp)          /* sigsetjmp(sf->sf_jb, 0) */
-    popq    %rdi
-    testq   %rax,%rax
+    testl   %eax,%eax
     jne     1f
-    movq    0x0(%rdi),%rsp            /* switch back to the main() stack */
+    movq    0x0(%rbx),%rsp            /* switch back to the main() stack */
+    popq    %rbx
     popq    %rbp
     ret                               /* return to os_arch_task_stack_init() */
 1:
+    /* Task starts here, on the task stack, from siglongjmp(sf->sf_jb, rc) */
     leaq    2f(%rip),%rcx
     pushq   %rcx                      /* retaddr */
     pushq   $0                        /* frame pointer */
     movq    %rsp,%rbp                 /* handcrafted prologue for backtrace */
-    pushq   %rax                      /* rc */
-    pushq   %rsi                      /* sf */
-    call    CNAME(os_arch_task_start) /* os_arch */
+    movq    %rbx,%rdi                 /* sf */
+    movl    %eax,%esi                 /* rc */
+    call    CNAME(os_arch_task_start) /* os_arch_task_start(sf, rc) */
+    /* never returns */
 2:
     nop
 #elif __SIZEOF_POINTER__ == 4
@@ -153,4 +156,9 @@ CNAME(os_arch_frame_init):
     /* never returns */
 2:
     nop
+#endif
+
+#if defined(__ELF__)
+    /* Code here does not need an executable stack */
+    .section .note.GNU-stack,"",%progbits
 #endif
