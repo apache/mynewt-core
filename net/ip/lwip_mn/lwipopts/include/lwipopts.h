@@ -84,6 +84,35 @@ extern "C" {
 #endif
 
 /* Transfer timeout */
+#if defined(MYNEWT_VAL_LWIP_APPS_HTTPD) && MYNEWT_VAL_LWIP_APPS_HTTPD
+#define HTTPD_SERVER_PORT               MYNEWT_VAL_LWIP_APPS_HTTPD_PORT
+#if !MYNEWT_VAL_LWIP_APPS_HTTPD_SAMPLE_FILES
+#define HTTPD_FSDATA_FILE               "lwip_apps/httpd_fsdata_empty.h"
+#endif
+#if MYNEWT_VAL_LWIP_APPS_HTTPD_FILES
+/* Files from lwip_httpd_files link table, see lwip_apps/httpd_files.h */
+#define LWIP_HTTPD_CUSTOM_FILES         1
+#define LWIP_HTTPD_DYNAMIC_FILE_READ    1
+#define LWIP_HTTPD_DYNAMIC_HEADERS      1
+#define LWIP_HTTPD_FILE_EXTENSION       1
+#define LWIP_HTTPD_FILE_STATE           1
+/* fs_file flag: data stays valid after close, no copy needed */
+#define LWIP_HTTPD_FILE_FLAGS_CONST     0x80
+/*
+ * httpd closes file as soon as all data is queued to TCP, before it is
+ * acknowledged.  Copy data of custom files unless it is constant.
+ */
+#define HTTP_IS_DATA_VOLATILE(hs)                                           \
+    ((HTTP_IS_DYNAMIC_FILE(hs) ||                                           \
+      ((hs)->handle != NULL &&                                              \
+       ((hs)->handle->flags &                                               \
+        (FS_FILE_FLAGS_CUSTOM | LWIP_HTTPD_FILE_FLAGS_CONST)) ==            \
+           FS_FILE_FLAGS_CUSTOM))                                           \
+         ? TCP_WRITE_FLAG_COPY                                              \
+         : 0)
+#endif
+#endif
+
 #if defined(MYNEWT_VAL_LWIP_APPS_TFTP) && MYNEWT_VAL_LWIP_APPS_TFTP
 #define LWIP_APPS_TFTP_SYS_TIMEOUTS     1
 #else

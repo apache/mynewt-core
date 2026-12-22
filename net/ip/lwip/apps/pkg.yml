@@ -72,6 +72,12 @@ pkg.deps:
 pkg.deps.LWIP_APPS_MDNS:
     - "@apache-mynewt-core/sys/log/modlog"
 
+pkg.link_tables:
+    - lwip_httpd_files
+
+pkg.init.LWIP_APPS_HTTPD:
+    lwip_httpd_init: 'MYNEWT_VAL(LWIP_APPS_HTTPD_SYSINIT_STAGE)'
+
 pkg.init.LWIP_APPS_IPERF_START:
     iperf_init: 1000
 
