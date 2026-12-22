@@ -57,6 +57,8 @@ pkg.ign_dirs:
 pkg.deps:
     - "@apache-mynewt-core/hw/hal"
 
+pkg.deps.LVGL_SSD1306:
+    - "@apache-mynewt-core/hw/drivers/display/lvgl/oled/ssd1306"
 pkg.deps.LVGL_GC9A01:
     - "@apache-mynewt-core/hw/drivers/display/lvgl/tft/gc9a01"
 pkg.deps.LVGL_ILI9341:
