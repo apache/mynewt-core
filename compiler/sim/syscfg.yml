@@ -25,3 +25,11 @@ syscfg.defs:
             Treat compiler warnings as errors (-Werror). Set to 0 to have
             warnings reported without failing the build.
         value: 1
+
+    COMPILER_SANITIZE_UNDEFINED:
+        description: >
+            Build with Undefined Behavior Sanitizer
+            (-fsanitize=undefined). Undefined behavior detected at run
+            time prints a report and stops the program with an error,
+            so unit tests fail on it.
+        value: 0
