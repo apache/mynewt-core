@@ -403,8 +403,18 @@ jobs:
           key: gcc-target
 
   unit-tests:
-    name: Run unit tests
+    name: Run unit tests (${{ matrix.variant }})
     needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: default
+            ccache-key: unit-tests
+            ubsan: false
+          - variant: UBSan
+            ccache-key: ubsan-unit-tests
+            ubsan: true
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -418,8 +428,15 @@ jobs:
       - name: Restore ccache
         uses: ./.github/actions/ccache-restore
         with:
-          key: unit-tests
+          key: ${{ matrix.ccache-key }}
+      - name: Enable UBSan
+        if: matrix.ubsan
+        run: |
+             cd build
+             newt target amend unittest syscfg=COMPILER_SANITIZE_UNDEFINED=1
       - name: newt test all
+        env:
+          UBSAN_OPTIONS: print_stacktrace=1
         run: |
              cd build
              newt test -q all
@@ -427,7 +444,7 @@ jobs:
         if: always()
         uses: ./.github/actions/ccache-save
         with:
-          key: unit-tests
+          key: ${{ matrix.ccache-key }}
 
   # Jobs save caches with unique keys, remove entries superseded by
   # caches saved in this run. Separate job, so that only it has write

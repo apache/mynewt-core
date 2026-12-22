@@ -435,7 +435,8 @@ nffs_inode_process_unlink_list(struct nffs_hash_entry **inout_next,
             child_next = SLIST_NEXT(child, nie_sibling_next);
 
             if (inout_next != NULL && *inout_next == &child->nie_hash_entry) {
-                *inout_next = &child_next->nie_hash_entry;
+                *inout_next = child_next != NULL ?
+                              &child_next->nie_hash_entry : NULL;
             }
 
             rc = nffs_inode_dec_refcnt_priv(child, ignore_corruption);
