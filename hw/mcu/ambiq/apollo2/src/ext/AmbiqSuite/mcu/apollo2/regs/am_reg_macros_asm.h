@@ -71,11 +71,11 @@ extern "C"
     if ( 1 )                                                                \
     {                                                                       \
         volatile uint32_t ui32Primask_04172010;                             \
-        __asm("    mrs %0, PRIMASK" : "=r"(ui32Primask_04172010));          \
-        __asm("    cpsid i");
+        __asm volatile("    mrs %0, PRIMASK" : "=r"(ui32Primask_04172010)); \
+        __asm volatile("    cpsid i" : : : "memory");
 
 #define AM_CRITICAL_END_ASM                                                 \
-        __asm("    msr PRIMASK, %0" : : "r"(ui32Primask_04172010));         \
+        __asm volatile("    msr PRIMASK, %0" : : "r"(ui32Primask_04172010) : "memory"); \
     }
 
 #elif defined(__ARMCC_VERSION)
