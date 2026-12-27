@@ -45,6 +45,14 @@ inputs:
 runs:
   using: composite
   steps:
+    # Repository name appears twice in workspace path, so in forks with
+    # longer names paths of some files in external repositories exceed
+    # 260 characters and git can't check them out without this.
+    - name: Enable long paths in git
+      if: runner.os == 'Windows'
+      shell: bash
+      run: git config --global core.longpaths true
+
     - name: Create project
       id: project
       shell: bash
