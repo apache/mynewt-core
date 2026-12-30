@@ -72,14 +72,12 @@ hal_gpio_init_in(int pin, hal_gpio_pull_t pull)
     gpio_pin_config_t gconfig = {
         .pinDirection = kGPIO_DigitalInput,
     };
-    uint32_t modefunc = IOCON_FUNC0;
+    uint32_t modefunc = IOCON_FUNC0 | IOCON_DIGITAL_EN;
 
     if (pull == HAL_GPIO_PULL_DOWN) {
-        modefunc = IOCON_FUNC0 | IOCON_MODE_PULLDOWN;
+        modefunc |= IOCON_MODE_PULLDOWN;
     } else if (pull == HAL_GPIO_PULL_UP) {
-        modefunc = IOCON_FUNC0 | IOCON_MODE_PULLUP;
-    } else {
-        modefunc = IOCON_FUNC0;
+        modefunc |= IOCON_MODE_PULLUP;
     }
 
     CLOCK_EnableClock(gpio_clocks[GPIO_PORT(pin)]);
@@ -99,7 +97,7 @@ hal_gpio_init_out(int pin, int val)
 
     CLOCK_EnableClock(gpio_clocks[GPIO_PORT(pin)]);
     GPIO_PinInit(GPIO, GPIO_PORT(pin), GPIO_INDEX(pin), &gconfig);
-    IOCON_PinMuxSet(IOCON, GPIO_PORT(pin), GPIO_INDEX(pin), IOCON_FUNC0);
+    IOCON_PinMuxSet(IOCON, GPIO_PORT(pin), GPIO_INDEX(pin), IOCON_FUNC0 | IOCON_DIGITAL_EN);
 
     return 0;
 }
